@@ -1,15 +1,21 @@
-import ollama
 import time
 from typing import List, Dict, Any, Tuple
 from backend.app.services.embeddings import LocalEmbeddingService
-from backend.app.services.vector_store import QdrantService
+from backend.app.retrieval.service import RetrievalService
+from backend.app.llm.base import LLMService
 
 class RAGService:
-    def __init__(self, model_name: str = "qwen2.5:3b"):
-        self.embedding_service = LocalEmbeddingService()
-        self.qdrant_service = QdrantService()
-        self.model_name = model_name
-        self.score_threshold = 0.3 # Keep at 0.3 based on evaluation
+    def __init__(
+        self,
+        embedding_service: LocalEmbeddingService,
+        retrieval_service: RetrievalService,
+        llm_service: LLMService,
+        score_threshold: float = 0.3
+    ):
+        self.embedding_service = embedding_service
+        self.retrieval_service = retrieval_service
+        self.llm_service = llm_service
+        self.score_threshold = score_threshold
 
     def query(self, question: str, top_k: int = 5) -> Tuple[str, List[Dict[str, Any]]]:
         """
@@ -22,8 +28,8 @@ class RAGService:
         query_vector = embedded[0]["embedding"]
         t_embed = time.time()
         
-        # 2. Search Qdrant
-        results = self.qdrant_service.search(query_vector=query_vector, top_k=top_k)
+        # 2. Search via RetrievalService
+        results = self.retrieval_service.search(query_vector=query_vector, top_k=top_k)
         t_search = time.time()
         
         # Filter by score
@@ -81,16 +87,9 @@ class RAGService:
         # 5. LLM Call
         t_llm_start = time.time()
         try:
-            response = ollama.chat(
-                model=self.model_name,
-                messages=[
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": user_prompt}
-                ]
-            )
-            answer = response["message"]["content"]
+            answer = self.llm_service.generate(system_prompt=system_prompt, user_prompt=user_prompt)
         except Exception as e:
-            raise Exception(f"Failed to communicate with local LLM (Ollama): {str(e)}")
+            raise Exception(f"Failed to communicate with local LLM: {str(e)}")
         t_llm_end = time.time()
         
         # Print instrumentation (can be logged in a real app)

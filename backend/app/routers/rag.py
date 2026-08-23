@@ -1,12 +1,30 @@
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, Field
-from typing import List, Dict, Any, Optional
+from typing import List, Optional
 
+from backend.app.core.config import settings
+from backend.app.services.embeddings import LocalEmbeddingService
+from backend.app.services.vector_store import QdrantService
+from backend.app.retrieval.service import RetrievalService
+from backend.app.llm.ollama_service import OllamaService
 from backend.app.rag.service import RAGService
 
 router = APIRouter(prefix="/api/v1/rag", tags=["RAG"])
 
-rag_service = RAGService()
+# Initialize services using config
+embedding_service = LocalEmbeddingService(model_name=settings.EMBEDDING_MODEL)
+qdrant_service = QdrantService(
+    location=settings.QDRANT_URL,
+    collection_name=settings.QDRANT_COLLECTION
+)
+retrieval_service = RetrievalService(qdrant_service=qdrant_service)
+llm_service = OllamaService(model_name=settings.LLM_MODEL)
+
+rag_service = RAGService(
+    embedding_service=embedding_service,
+    retrieval_service=retrieval_service,
+    llm_service=llm_service
+)
 
 class RAGQueryRequest(BaseModel):
     query: str = Field(..., min_length=1, description="The user's question to be answered via RAG.")
