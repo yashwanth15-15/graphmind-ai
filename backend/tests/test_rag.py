@@ -50,7 +50,7 @@ def test_rag_query_no_results(mock_embedding_service, mock_retrieval_service, mo
     # Setup mock retrieval to return empty (or scores below threshold)
     mock_retrieval_service.search.return_value = []
     
-    response = client.post("/api/v1/rag/query", json={"query": "What is AI?", "top_k": 3})
+    response = client.post("/api/v1/rag/query", json={"query": "What is AI no results?", "top_k": 3})
     
     assert response.status_code == 200
     data = response.json()
@@ -75,6 +75,6 @@ def test_rag_query_ollama_failure(mock_embedding_service, mock_retrieval_service
     # Simulate LLM connection error
     mock_llm_service.generate.side_effect = Exception("Connection refused")
     
-    response = client.post("/api/v1/rag/query", json={"query": "What is AI?", "top_k": 3})
+    response = client.post("/api/v1/rag/query", json={"query": "What is AI ollama fail?", "top_k": 3})
     assert response.status_code == 503
     assert "Failed to communicate with local LLM" in response.json()["detail"]

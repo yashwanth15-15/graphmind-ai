@@ -13,6 +13,9 @@ from backend.app.observability.models import RequestMetrics
 from backend.app.observability.metrics import estimate_tokens, trace_context
 from backend.app.observability.logging import log_request_metrics
 
+import hashlib
+from backend.app.cache.service import InMemoryCache
+
 router = APIRouter(prefix="/api/v1/rag", tags=["RAG"])
 
 # Initialize services using config
@@ -29,6 +32,11 @@ rag_service = RAGService(
     retrieval_service=retrieval_service,
     llm_service=llm_service
 )
+
+cache_service = InMemoryCache()
+
+def get_cache_key(query: str, top_k: int) -> str:
+    return hashlib.md5(f"rag:{query}:{top_k}".encode()).hexdigest()
 
 class RAGQueryRequest(BaseModel):
     query: str = Field(..., min_length=1, description="The user's question to be answered via RAG.")
@@ -57,6 +65,28 @@ async def query_rag(request: RAGQueryRequest, req: Request):
     t_start = time.perf_counter()
     request_id = getattr(req.state, "request_id", "unknown")
     
+    cache_key = get_cache_key(request.query, request.top_k)
+    cached_response = cache_service.get(cache_key)
+    
+    if cached_response:
+        total_latency = (time.perf_counter() - t_start) * 1000
+        metrics = RequestMetrics(
+            request_id=request_id,
+            route="DOCUMENT",
+            model=settings.LLM_MODEL,
+            retrieved_chunks=len(cached_response.sources),
+            context_size_chars=0,
+            estimated_input_tokens=0,
+            estimated_output_tokens=0,
+            total_estimated_tokens=0,
+            retrieval_latency_ms=0.0,
+            generation_latency_ms=0.0,
+            total_latency_ms=total_latency,
+            cache_hit=True
+        )
+        log_request_metrics(metrics)
+        return cached_response
+    
     try:
         trace_context.set({})
         answer, sources = rag_service.query(question=request.query, top_k=request.top_k)
@@ -83,11 +113,13 @@ async def query_rag(request: RAGQueryRequest, req: Request):
         )
         log_request_metrics(metrics)
         
-        return RAGQueryResponse(
+        response = RAGQueryResponse(
             query=request.query,
             answer=answer,
             sources=[RAGSource(**s) for s in sources]
         )
+        cache_service.set(cache_key, response)
+        return response
     except Exception as e:
         if "Failed to communicate with local LLM" in str(e):
             raise HTTPException(
