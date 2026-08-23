@@ -12,6 +12,10 @@ class Settings(BaseSettings):
     QDRANT_URL: str = "http://localhost:6333"
     QDRANT_COLLECTION: str = "graphmind_documents"
     
+    # RAG Context & Retrieval Configuration
+    MAX_CONTEXT_CHARS: int = 2000
+    SCORE_THRESHOLD: float = 0.3
+    
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 settings = Settings()

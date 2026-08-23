@@ -1,5 +1,6 @@
 import time
-from typing import List, Dict, Any, Tuple
+from typing import List, Dict, Any, Tuple, Optional
+from backend.app.core.config import settings
 from backend.app.services.embeddings import LocalEmbeddingService
 from backend.app.retrieval.service import RetrievalService
 from backend.app.llm.base import LLMService
@@ -12,12 +13,14 @@ class RAGService:
         embedding_service: LocalEmbeddingService,
         retrieval_service: RetrievalService,
         llm_service: LLMService,
-        score_threshold: float = 0.3
+        score_threshold: Optional[float] = None,
+        max_context_chars: Optional[int] = None
     ):
         self.embedding_service = embedding_service
         self.retrieval_service = retrieval_service
         self.llm_service = llm_service
-        self.score_threshold = score_threshold
+        self.score_threshold = score_threshold if score_threshold is not None else settings.SCORE_THRESHOLD
+        self.max_context_chars = max_context_chars if max_context_chars is not None else settings.MAX_CONTEXT_CHARS
 
     def query(self, question: str, top_k: int = 5) -> Tuple[str, List[Dict[str, Any]]]:
         """
@@ -34,14 +37,17 @@ class RAGService:
         t_retrieval = time.perf_counter()
         retrieval_latency_ms = (t_retrieval - t0) * 1000
         
-        # Filter by score
+        # 3. Filter by relevance score and sort deterministically descending by score
         valid_results = [r for r in results if r.get("score", 0) >= self.score_threshold]
+        valid_results.sort(key=lambda x: x.get("score", 0), reverse=True)
+        retrieved_count = len(valid_results)
         
         if not valid_results:
             try:
                 ctx = trace_context.get()
                 ctx.update({
                     "retrieved_chunks": 0,
+                    "selected_chunks": 0,
                     "context_size_chars": 0,
                     "retrieval_latency_ms": retrieval_latency_ms,
                     "generation_latency_ms": 0.0,
@@ -52,17 +58,20 @@ class RAGService:
                 pass
             return "I cannot find the answer to this question in the uploaded documents.", []
             
-        # 3. Construct Context (with deduplication and metadata injection)
+        # 4. Deduplicate and enforce context character budget
         context_parts = []
         sources = []
         seen_texts = set()
+        current_context_len = 0
+        delimiter = "\n\n---\n\n"
         
         for res in valid_results:
-            text = res.get("text", "").strip()
-            if not text or text in seen_texts:
+            raw_text = res.get("text", "")
+            cleaned_text = raw_text.strip()
+            if not cleaned_text or cleaned_text in seen_texts:
                 continue
                 
-            seen_texts.add(text)
+            seen_texts.add(cleaned_text)
             
             # Extract metadata for sources
             source = res.get("source", "unknown")
@@ -78,15 +87,45 @@ class RAGService:
                 "score": score,
                 "document_type": doc_type
             }
-            sources.append(source_info)
             
-            # Inject metadata into the text chunk
-            context_chunk = f"[Source: {source}, Page: {page_number}]\n{text}"
-            context_parts.append(context_chunk)
+            # Format context chunk with metadata
+            context_chunk = f"[Source: {source}, Page: {page_number}]\n{cleaned_text}"
+            added_len = len(context_chunk) if not context_parts else len(delimiter) + len(context_chunk)
             
-        context_str = "\n\n---\n\n".join(context_parts)
+            # Check budget
+            if current_context_len + added_len <= self.max_context_chars:
+                context_parts.append(context_chunk)
+                sources.append(source_info)
+                current_context_len += added_len
+            elif not context_parts:
+                # If the first chunk is oversized but fits nothing else, retain it so context isn't lost
+                context_parts.append(context_chunk)
+                sources.append(source_info)
+                current_context_len += added_len
+                break
+            else:
+                # Budget reached, stop appending lower-relevance chunks
+                break
         
-        # 4. Prompt Generation
+        if not context_parts:
+            try:
+                ctx = trace_context.get()
+                ctx.update({
+                    "retrieved_chunks": retrieved_count,
+                    "selected_chunks": 0,
+                    "context_size_chars": 0,
+                    "retrieval_latency_ms": retrieval_latency_ms,
+                    "generation_latency_ms": 0.0,
+                    "system_prompt": "",
+                    "user_prompt": ""
+                })
+            except LookupError:
+                pass
+            return "I cannot find the answer to this question in the uploaded documents.", []
+            
+        context_str = delimiter.join(context_parts)
+        
+        # 5. Prompt Generation
         system_prompt = (
             "You are a precise, evidence-based AI assistant. You will be provided with retrieved context from uploaded documents.\n\n"
             "INSTRUCTIONS:\n"
@@ -98,7 +137,7 @@ class RAGService:
         
         user_prompt = f"Context:\n{context_str}\n\nQuestion: {question}"
         
-        # 5. LLM Call
+        # 6. LLM Call
         t_gen_start = time.perf_counter()
         try:
             answer = self.llm_service.generate(system_prompt=system_prompt, user_prompt=user_prompt)
@@ -110,7 +149,8 @@ class RAGService:
         try:
             ctx = trace_context.get()
             ctx.update({
-                "retrieved_chunks": len(sources),
+                "retrieved_chunks": retrieved_count,
+                "selected_chunks": len(sources),
                 "context_size_chars": len(context_str),
                 "retrieval_latency_ms": retrieval_latency_ms,
                 "generation_latency_ms": generation_latency_ms,

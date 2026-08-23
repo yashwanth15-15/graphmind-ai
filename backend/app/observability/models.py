@@ -14,4 +14,5 @@ class RequestMetrics:
     retrieval_latency_ms: float
     generation_latency_ms: float
     total_latency_ms: float
+    selected_chunks: int = 0
     cache_hit: bool = False
