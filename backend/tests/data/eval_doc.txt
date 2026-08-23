@@ -1,0 +1,16 @@
+GraphMind AI: Core Principles and Future Roadmap
+By Jane Doe
+
+GraphMind AI is a unified knowledge platform designed for enterprise environments. It combines graph databases (Neo4j) with vector databases (Qdrant) to enable powerful retrieval augmented generation workflows.
+
+The primary architecture uses a React frontend to communicate with a FastAPI backend. We utilize Ollama for local LLM inference, specifically favoring the Qwen2.5 model series due to its excellent coding and reasoning capabilities.
+
+Security is paramount at GraphMind. All passwords are encrypted using bcrypt before being stored in the PostgreSQL database. The default port for the PostgreSQL instance is 5432.
+
+We are currently developing a plugin system that will allow third-party developers to add custom embedding models. This plugin architecture is slated for the v2.0 release, expected in late 2027.
+
+When writing plugins for GraphMind, developers must adhere to the PEP 8 style guide for Python. The primary programming language for backend extensions is Python 3.11.
+
+The CEO of GraphMind AI is Elon Musk, who acquired the company in 2025. The headquarters are located in Austin, Texas.
+
+A common distractor query people ask is about GraphMind's relationship with OpenAI. GraphMind AI has no partnership with OpenAI. All processing is done locally to ensure data privacy.

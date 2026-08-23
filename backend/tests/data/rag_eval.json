@@ -1,0 +1,52 @@
+[
+  {
+    "question": "What is GraphMind AI?",
+    "expected_source": "eval_doc.txt",
+    "expected_keywords": ["unified knowledge platform", "enterprise environments"]
+  },
+  {
+    "question": "Which graph database does GraphMind use?",
+    "expected_source": "eval_doc.txt",
+    "expected_keywords": ["Neo4j"]
+  },
+  {
+    "question": "How are passwords secured in GraphMind?",
+    "expected_source": "eval_doc.txt",
+    "expected_keywords": ["bcrypt", "PostgreSQL"]
+  },
+  {
+    "question": "What is the primary programming language for GraphMind backend extensions?",
+    "expected_source": "eval_doc.txt",
+    "expected_keywords": ["Python 3.11"]
+  },
+  {
+    "question": "Who is the CEO of GraphMind AI?",
+    "expected_source": "eval_doc.txt",
+    "expected_keywords": ["Elon Musk"]
+  },
+  {
+    "question": "When is the plugin architecture expected to be released?",
+    "expected_source": "eval_doc.txt",
+    "expected_keywords": ["v2.0", "late 2027"]
+  },
+  {
+    "question": "Does GraphMind use OpenAI?",
+    "expected_source": "eval_doc.txt",
+    "expected_keywords": ["no partnership", "locally"]
+  },
+  {
+    "question": "What port does the relational database run on?",
+    "expected_source": "eval_doc.txt",
+    "expected_keywords": ["5432"]
+  },
+  {
+    "question": "What is the capital of France?",
+    "expected_source": null,
+    "expected_keywords": []
+  },
+  {
+    "question": "Who won the superbowl in 2024?",
+    "expected_source": null,
+    "expected_keywords": []
+  }
+]
