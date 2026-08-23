@@ -4,6 +4,8 @@ from backend.app.services.embeddings import LocalEmbeddingService
 from backend.app.retrieval.service import RetrievalService
 from backend.app.llm.base import LLMService
 
+from backend.app.observability.metrics import trace_context
+
 class RAGService:
     def __init__(
         self,
@@ -21,21 +23,33 @@ class RAGService:
         """
         Processes a RAG query and returns the generated answer and source documents.
         """
-        t0 = time.time()
+        t0 = time.perf_counter()
         
         # 1. Embed query
         embedded = self.embedding_service.embed_chunks([{"text": question}])
         query_vector = embedded[0]["embedding"]
-        t_embed = time.time()
         
         # 2. Search via RetrievalService
         results = self.retrieval_service.search(query_vector=query_vector, top_k=top_k)
-        t_search = time.time()
+        t_retrieval = time.perf_counter()
+        retrieval_latency_ms = (t_retrieval - t0) * 1000
         
         # Filter by score
         valid_results = [r for r in results if r.get("score", 0) >= self.score_threshold]
         
         if not valid_results:
+            try:
+                ctx = trace_context.get()
+                ctx.update({
+                    "retrieved_chunks": 0,
+                    "context_size_chars": 0,
+                    "retrieval_latency_ms": retrieval_latency_ms,
+                    "generation_latency_ms": 0.0,
+                    "system_prompt": "",
+                    "user_prompt": ""
+                })
+            except LookupError:
+                pass
             return "I cannot find the answer to this question in the uploaded documents.", []
             
         # 3. Construct Context (with deduplication and metadata injection)
@@ -85,14 +99,25 @@ class RAGService:
         user_prompt = f"Context:\n{context_str}\n\nQuestion: {question}"
         
         # 5. LLM Call
-        t_llm_start = time.time()
+        t_gen_start = time.perf_counter()
         try:
             answer = self.llm_service.generate(system_prompt=system_prompt, user_prompt=user_prompt)
         except Exception as e:
             raise Exception(f"Failed to communicate with local LLM: {str(e)}")
-        t_llm_end = time.time()
+        t_gen_end = time.perf_counter()
+        generation_latency_ms = (t_gen_end - t_gen_start) * 1000
         
-        # Print instrumentation (can be logged in a real app)
-        print(f"[RAG Timing] Embedding: {t_embed - t0:.3f}s | Search: {t_search - t_embed:.3f}s | LLM: {t_llm_end - t_llm_start:.3f}s | Total: {t_llm_end - t0:.3f}s")
+        try:
+            ctx = trace_context.get()
+            ctx.update({
+                "retrieved_chunks": len(sources),
+                "context_size_chars": len(context_str),
+                "retrieval_latency_ms": retrieval_latency_ms,
+                "generation_latency_ms": generation_latency_ms,
+                "system_prompt": system_prompt,
+                "user_prompt": user_prompt
+            })
+        except LookupError:
+            pass
             
         return answer, sources

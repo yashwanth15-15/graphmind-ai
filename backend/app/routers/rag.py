@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, status, Request
 from pydantic import BaseModel, Field
 from typing import List, Optional
+import time
 
 from backend.app.core.config import settings
 from backend.app.services.embeddings import LocalEmbeddingService
@@ -8,6 +9,9 @@ from backend.app.services.vector_store import QdrantService
 from backend.app.retrieval.service import RetrievalService
 from backend.app.llm.ollama_service import OllamaService
 from backend.app.rag.service import RAGService
+from backend.app.observability.models import RequestMetrics
+from backend.app.observability.metrics import estimate_tokens, trace_context
+from backend.app.observability.logging import log_request_metrics
 
 router = APIRouter(prefix="/api/v1/rag", tags=["RAG"])
 
@@ -43,15 +47,41 @@ class RAGQueryResponse(BaseModel):
     sources: List[RAGSource]
 
 @router.post("/query", response_model=RAGQueryResponse)
-async def query_rag(request: RAGQueryRequest):
+async def query_rag(request: RAGQueryRequest, req: Request):
     if not request.query.strip():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Query cannot be empty"
         )
         
+    t_start = time.perf_counter()
+    request_id = getattr(req.state, "request_id", "unknown")
+    
     try:
+        trace_context.set({})
         answer, sources = rag_service.query(question=request.query, top_k=request.top_k)
+        internal_metrics = trace_context.get()
+        
+        total_latency = (time.perf_counter() - t_start) * 1000
+        
+        est_input = estimate_tokens(internal_metrics.get("system_prompt", "") + internal_metrics.get("user_prompt", ""))
+        est_output = estimate_tokens(answer)
+        
+        metrics = RequestMetrics(
+            request_id=request_id,
+            route="DOCUMENT",
+            model=settings.LLM_MODEL,
+            retrieved_chunks=internal_metrics.get("retrieved_chunks", 0),
+            context_size_chars=internal_metrics.get("context_size_chars", 0),
+            estimated_input_tokens=est_input,
+            estimated_output_tokens=est_output,
+            total_estimated_tokens=est_input + est_output,
+            retrieval_latency_ms=internal_metrics.get("retrieval_latency_ms", 0.0),
+            generation_latency_ms=internal_metrics.get("generation_latency_ms", 0.0),
+            total_latency_ms=total_latency,
+            cache_hit=False
+        )
+        log_request_metrics(metrics)
         
         return RAGQueryResponse(
             query=request.query,
