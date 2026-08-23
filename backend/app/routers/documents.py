@@ -55,6 +55,8 @@ async def upload_document(file: UploadFile = File(...)):
         else:
             raise HTTPException(status_code=400, detail=f"Unsupported file type: {file_ext}")
             
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
         
@@ -115,6 +117,8 @@ async def extract_and_chunk_document(file: UploadFile = File(...), chunk_size: i
         else:
             raise HTTPException(status_code=400, detail=f"Unsupported file type: {file_ext}")
             
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
         
@@ -183,6 +187,8 @@ async def extract_chunk_and_embed_document(file: UploadFile = File(...), chunk_s
         else:
             raise HTTPException(status_code=400, detail=f"Unsupported file type: {file_ext}")
             
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
         
@@ -233,6 +239,8 @@ async def index_document(file: UploadFile = File(...), chunk_size: int = 1000, c
                     extracted_data.append({"page_number": i + 1, "text": text, "metadata": {"type": "pptx_slide"}})
         else:
             raise HTTPException(status_code=400, detail=f"Unsupported file type: {file_ext}")
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
         

@@ -122,6 +122,8 @@ async def query_rag(request: RAGQueryRequest, req: Request):
         )
         cache_service.set(cache_key, response)
         return response
+    except HTTPException:
+        raise
     except Exception as e:
         if "Failed to communicate with local LLM" in str(e):
             raise HTTPException(

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import List, Dict, Any
 from backend.app.core.config import settings
 from backend.app.services.embeddings import LocalEmbeddingService
@@ -14,8 +14,8 @@ qdrant_service = QdrantService(
 )
 
 class SearchRequest(BaseModel):
-    query: str
-    top_k: int = 5
+    query: str = Field(..., min_length=1, description="The search query.")
+    top_k: int = Field(5, ge=1, le=20, description="Number of results to retrieve.")
 
 class SearchResult(BaseModel):
     query: str
