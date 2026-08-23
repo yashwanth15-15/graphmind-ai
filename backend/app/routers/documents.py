@@ -1,5 +1,6 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException
-from typing import List, Dict, Any
+import hashlib
+from fastapi import APIRouter, UploadFile, File, HTTPException, Form
+from typing import List, Dict, Any, Optional
 import io
 import pypdf
 from pptx import Presentation
@@ -7,13 +8,17 @@ from pptx import Presentation
 router = APIRouter(prefix="/api/v1/documents", tags=["Documents"])
 
 @router.post("/upload")
-async def upload_document(file: UploadFile = File(...)):
+async def upload_document(
+    file: UploadFile = File(...),
+    doc_id: Optional[str] = Form(None)
+):
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file uploaded")
     
     file_ext = file.filename.split(".")[-1].lower()
     content = await file.read()
     
+    effective_doc_id = doc_id if doc_id else hashlib.md5(f"{file.filename}_{len(content)}".encode("utf-8")).hexdigest()[:16]
     extracted_data = []
     
     try:
@@ -61,6 +66,7 @@ async def upload_document(file: UploadFile = File(...)):
         raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
         
     return {
+        "doc_id": effective_doc_id,
         "filename": file.filename,
         "document_type": file_ext,
         "pages": extracted_data
@@ -69,13 +75,19 @@ async def upload_document(file: UploadFile = File(...)):
 from backend.app.services.chunking import DocumentChunker
 
 @router.post("/chunks")
-async def extract_and_chunk_document(file: UploadFile = File(...), chunk_size: int = 1000, chunk_overlap: int = 150):
+async def extract_and_chunk_document(
+    file: UploadFile = File(...),
+    chunk_size: int = 1000,
+    chunk_overlap: int = 150,
+    doc_id: Optional[str] = Form(None)
+):
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file uploaded")
     
     file_ext = file.filename.split(".")[-1].lower()
     content = await file.read()
     
+    effective_doc_id = doc_id if doc_id else hashlib.md5(f"{file.filename}_{len(content)}".encode("utf-8")).hexdigest()[:16]
     extracted_data = []
     
     try:
@@ -123,11 +135,10 @@ async def extract_and_chunk_document(file: UploadFile = File(...), chunk_size: i
         raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
         
     chunker = DocumentChunker(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
-    chunks = chunker.chunk_document(file.filename, file_ext, extracted_data)
+    chunks = chunker.chunk_document(file.filename, file_ext, extracted_data, doc_id=effective_doc_id)
     
-    # Return a summary and the chunks. We can limit the chunks returned if they're too large,
-    # but for in-memory milestone, we return all or at least a structure containing them.
     return {
+        "doc_id": effective_doc_id,
         "filename": file.filename,
         "total_extracted_sections": len(extracted_data),
         "total_chunks": len(chunks),
@@ -139,13 +150,19 @@ from backend.app.services.embeddings import LocalEmbeddingService
 embedding_service = LocalEmbeddingService()
 
 @router.post("/embeddings")
-async def extract_chunk_and_embed_document(file: UploadFile = File(...), chunk_size: int = 1000, chunk_overlap: int = 150):
+async def extract_chunk_and_embed_document(
+    file: UploadFile = File(...),
+    chunk_size: int = 1000,
+    chunk_overlap: int = 150,
+    doc_id: Optional[str] = Form(None)
+):
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file uploaded")
     
     file_ext = file.filename.split(".")[-1].lower()
     content = await file.read()
     
+    effective_doc_id = doc_id if doc_id else hashlib.md5(f"{file.filename}_{len(content)}".encode("utf-8")).hexdigest()[:16]
     extracted_data = []
     
     try:
@@ -193,12 +210,12 @@ async def extract_chunk_and_embed_document(file: UploadFile = File(...), chunk_s
         raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
         
     chunker = DocumentChunker(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
-    chunks = chunker.chunk_document(file.filename, file_ext, extracted_data)
+    chunks = chunker.chunk_document(file.filename, file_ext, extracted_data, doc_id=effective_doc_id)
     
     embedded_chunks = embedding_service.embed_chunks(chunks)
     
-    # Return a summary and the embedded chunks
     return {
+        "doc_id": effective_doc_id,
         "filename": file.filename,
         "total_chunks": len(embedded_chunks),
         "embedding_dimension": embedding_service.embedding_dimension,
@@ -209,13 +226,19 @@ from backend.app.services.vector_store import QdrantService
 qdrant_service = QdrantService()
 
 @router.post("/index")
-async def index_document(file: UploadFile = File(...), chunk_size: int = 1000, chunk_overlap: int = 150):
+async def index_document(
+    file: UploadFile = File(...),
+    chunk_size: int = 1000,
+    chunk_overlap: int = 150,
+    doc_id: Optional[str] = Form(None)
+):
     if not file.filename:
         raise HTTPException(status_code=400, detail="No file uploaded")
     
     file_ext = file.filename.split(".")[-1].lower()
     content = await file.read()
     
+    effective_doc_id = doc_id if doc_id else hashlib.md5(f"{file.filename}_{len(content)}".encode("utf-8")).hexdigest()[:16]
     extracted_data = []
     
     try:
@@ -245,12 +268,13 @@ async def index_document(file: UploadFile = File(...), chunk_size: int = 1000, c
         raise HTTPException(status_code=500, detail=f"Error processing file: {str(e)}")
         
     chunker = DocumentChunker(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
-    chunks = chunker.chunk_document(file.filename, file_ext, extracted_data)
+    chunks = chunker.chunk_document(file.filename, file_ext, extracted_data, doc_id=effective_doc_id)
     
     embedded_chunks = embedding_service.embed_chunks(chunks)
     vectors_stored = qdrant_service.upsert_chunks(embedded_chunks)
     
     return {
+        "doc_id": effective_doc_id,
         "filename": file.filename,
         "number_of_chunks": len(embedded_chunks),
         "number_of_vectors_stored": vectors_stored,

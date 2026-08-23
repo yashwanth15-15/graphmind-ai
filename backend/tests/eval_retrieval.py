@@ -14,18 +14,32 @@ def index_test_data(embedding_service: LocalEmbeddingService, qdrant_service: Qd
     extracted_data = [{"page_number": 1, "text": text, "metadata": {"type": "txt"}}]
     
     chunker = DocumentChunker(chunk_size=200, chunk_overlap=50)
-    chunks = chunker.chunk_document("eval_doc.txt", "txt", extracted_data)
+    chunks = chunker.chunk_document("eval_doc.txt", "txt", extracted_data, doc_id="doc_eval_01")
     
     embedded_chunks = embedding_service.embed_chunks(chunks)
     qdrant_service.upsert_chunks(embedded_chunks)
-    print(f"Indexed {len(embedded_chunks)} chunks for evaluation.")
+    print(f"Indexed {len(embedded_chunks)} chunks from eval_doc.txt.")
+
+def index_multi_doc_data(embedding_service: LocalEmbeddingService, qdrant_service: QdrantService):
+    chunker = DocumentChunker(chunk_size=200, chunk_overlap=50)
+    
+    # Doc 1
+    with open("backend/tests/data/eval_doc.txt", "r", encoding="utf-8") as f:
+        text1 = f.read()
+    chunks1 = chunker.chunk_document("eval_doc.txt", "txt", [{"page_number": 1, "text": text1}], doc_id="doc_eval_01")
+    
+    # Doc 2
+    with open("backend/tests/data/eval_doc_2.txt", "r", encoding="utf-8") as f:
+        text2 = f.read()
+    chunks2 = chunker.chunk_document("eval_doc_2.txt", "txt", [{"page_number": 1, "text": text2}], doc_id="doc_eval_02")
+    
+    all_chunks = chunks1 + chunks2
+    embedded_chunks = embedding_service.embed_chunks(all_chunks)
+    qdrant_service.upsert_chunks(embedded_chunks)
+    print(f"Indexed {len(embedded_chunks)} chunks across multiple documents.")
 
 def calculate_metrics(results: List[Dict[str, Any]], expected_source: str, expected_keywords: List[str], k: int) -> bool:
     if not expected_source:
-        # If no expected source, any empty result is a hit?
-        # Actually, for absent info, we just want to see what Qdrant returns.
-        # But this evaluation is for retrieval recall. If absent, skip hit calculation or assume hit if no high scores.
-        # Let's say if expected_source is None, we return True if top k doesn't hit threshold, but we'll measure purely recall here.
         return True
         
     top_k_results = results[:k]
@@ -37,23 +51,12 @@ def calculate_metrics(results: List[Dict[str, Any]], expected_source: str, expec
                 return True
     return False
 
-def evaluate():
-    embedding_service = LocalEmbeddingService()
-    # Using a separate collection for eval to not pollute main
-    qdrant_service = QdrantService(collection_name="eval_graphmind_documents")
-    
-    index_test_data(embedding_service, qdrant_service)
-    
-    with open("backend/tests/data/rag_eval.json", "r", encoding="utf-8") as f:
+def run_retrieval_benchmark(dataset_file: str, qdrant_service: QdrantService, embedding_service: LocalEmbeddingService, title: str):
+    with open(dataset_file, "r", encoding="utf-8") as f:
         eval_data = json.load(f)
         
-    total_valid_questions = 0
-    hits_at_1 = 0
-    hits_at_3 = 0
-    hits_at_5 = 0
-    
     thresholds_to_test = [0.0, 0.2, 0.3, 0.4]
-    print("\n--- Retrieval Evaluation ---")
+    print(f"\n--- {title} ---")
     
     for threshold in thresholds_to_test:
         print(f"\nEvaluating with Threshold: {threshold}")
@@ -66,17 +69,14 @@ def evaluate():
             expected_keywords = item["expected_keywords"]
             
             if not expected_source:
-                continue # Skip absent questions for recall metric
+                continue
                 
             t_valid += 1
             
             embedded = embedding_service.embed_chunks([{"text": question}])
             query_vector = embedded[0]["embedding"]
             
-            # Fetch top 5
             results = qdrant_service.search(query_vector=query_vector, top_k=5)
-            
-            # Apply threshold
             valid_results = [r for r in results if r.get("score", 0) >= threshold]
             
             if calculate_metrics(valid_results, expected_source, expected_keywords, 1):
@@ -90,5 +90,20 @@ def evaluate():
         print(f"Hit@3: {t_hits_at_3}/{t_valid} ({(t_hits_at_3/t_valid)*100:.1f}%)")
         print(f"Hit@5: {t_hits_at_5}/{t_valid} ({(t_hits_at_5/t_valid)*100:.1f}%)")
 
+def evaluate():
+    embedding_service = LocalEmbeddingService()
+    location = os.environ.get("QDRANT_EVAL_LOCATION", ":memory:")
+    
+    # 1. Single-doc retrieval benchmark
+    qdrant_service_single = QdrantService(location=location, collection_name="eval_graphmind_documents")
+    index_test_data(embedding_service, qdrant_service_single)
+    run_retrieval_benchmark("backend/tests/data/rag_eval.json", qdrant_service_single, embedding_service, "Single-Document Retrieval Evaluation")
+    
+    # 2. Multi-doc retrieval benchmark
+    qdrant_service_multi = QdrantService(location=location, collection_name="eval_multi_graphmind_documents")
+    index_multi_doc_data(embedding_service, qdrant_service_multi)
+    run_retrieval_benchmark("backend/tests/data/multi_doc_eval.json", qdrant_service_multi, embedding_service, "Multi-Document Retrieval Evaluation")
+
 if __name__ == "__main__":
     evaluate()
+

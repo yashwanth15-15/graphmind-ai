@@ -1,0 +1,66 @@
+[
+  {
+    "id": "md1",
+    "question": "Who is the CTO of GraphMind AI?",
+    "is_answerable": true,
+    "expected_source": "eval_doc_2.txt",
+    "expected_keywords": ["Marcus Vance"],
+    "distractors_to_avoid": []
+  },
+  {
+    "id": "md2",
+    "question": "Who is the CEO of GraphMind AI?",
+    "is_answerable": true,
+    "expected_source": "eval_doc.txt",
+    "expected_keywords": ["Elon Musk"],
+    "distractors_to_avoid": ["Marcus Vance"]
+  },
+  {
+    "id": "md3",
+    "question": "What port is used for Redis caching?",
+    "is_answerable": true,
+    "expected_source": "eval_doc_2.txt",
+    "expected_keywords": ["6379"],
+    "distractors_to_avoid": ["5432"]
+  },
+  {
+    "id": "md4",
+    "question": "What port does the relational database run on?",
+    "is_answerable": true,
+    "expected_source": "eval_doc.txt",
+    "expected_keywords": ["5432"],
+    "distractors_to_avoid": ["6379"]
+  },
+  {
+    "id": "md5",
+    "question": "What protocols are supported for single sign-on?",
+    "is_answerable": true,
+    "expected_source": "eval_doc_2.txt",
+    "expected_keywords": ["SAML 2.0", "OAuth2"],
+    "distractors_to_avoid": []
+  },
+  {
+    "id": "md6",
+    "question": "Where was GraphMind AI founded?",
+    "is_answerable": true,
+    "expected_source": "eval_doc_2.txt",
+    "expected_keywords": ["Seattle", "Washington"],
+    "distractors_to_avoid": []
+  },
+  {
+    "id": "md7",
+    "question": "Which graph database does GraphMind use?",
+    "is_answerable": true,
+    "expected_source": "eval_doc.txt",
+    "expected_keywords": ["Neo4j"],
+    "distractors_to_avoid": []
+  },
+  {
+    "id": "md8",
+    "question": "What is the capital of Japan?",
+    "is_answerable": false,
+    "expected_source": null,
+    "expected_keywords": [],
+    "distractors_to_avoid": ["Tokyo"]
+  }
+]

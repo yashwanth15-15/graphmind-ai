@@ -22,7 +22,12 @@ class RAGService:
         self.score_threshold = score_threshold if score_threshold is not None else settings.SCORE_THRESHOLD
         self.max_context_chars = max_context_chars if max_context_chars is not None else settings.MAX_CONTEXT_CHARS
 
-    def query(self, question: str, top_k: int = 5) -> Tuple[str, List[Dict[str, Any]]]:
+    def query(
+        self,
+        question: str,
+        top_k: int = 5,
+        filter_conditions: Optional[Dict[str, Any]] = None
+    ) -> Tuple[str, List[Dict[str, Any]]]:
         """
         Processes a RAG query and returns the generated answer and source documents.
         """
@@ -33,7 +38,11 @@ class RAGService:
         query_vector = embedded[0]["embedding"]
         
         # 2. Search via RetrievalService
-        results = self.retrieval_service.search(query_vector=query_vector, top_k=top_k)
+        results = self.retrieval_service.search(
+            query_vector=query_vector,
+            top_k=top_k,
+            filter_conditions=filter_conditions
+        )
         t_retrieval = time.perf_counter()
         retrieval_latency_ms = (t_retrieval - t0) * 1000
         
@@ -79,6 +88,9 @@ class RAGService:
             chunk_index = res.get("chunk_index", "N/A")
             score = res.get("score", 0)
             doc_type = res.get("document_type", "unknown")
+            doc_id = res.get("doc_id")
+            chunk_id = res.get("chunk_id")
+            chunk_meta = res.get("metadata")
             
             source_info = {
                 "source": source,
@@ -87,10 +99,17 @@ class RAGService:
                 "score": score,
                 "document_type": doc_type
             }
+            if doc_id:
+                source_info["doc_id"] = doc_id
+            if chunk_id:
+                source_info["chunk_id"] = chunk_id
+            if chunk_meta:
+                source_info["metadata"] = chunk_meta
             
             # Format context chunk with metadata
             context_chunk = f"[Source: {source}, Page: {page_number}]\n{cleaned_text}"
             added_len = len(context_chunk) if not context_parts else len(delimiter) + len(context_chunk)
+
             
             # Check budget
             if current_context_len + added_len <= self.max_context_chars:

@@ -39,12 +39,14 @@ rag_service = RAGService(
 query_router = QueryRouter()
 cache_service = InMemoryCache()
 
-def get_cache_key(query: str, top_k: int) -> str:
-    return hashlib.md5(f"{query}:{top_k}".encode()).hexdigest()
+def get_cache_key(query: str, top_k: int, doc_id: Optional[str] = None, filter_conditions: Optional[Dict[str, Any]] = None) -> str:
+    return hashlib.md5(f"{query}:{top_k}:{doc_id}:{filter_conditions}".encode()).hexdigest()
 
 class UnifiedQueryRequest(BaseModel):
     query: str = Field(..., min_length=1, description="The user's question.")
     top_k: int = Field(5, ge=1, le=20, description="Number of context chunks to retrieve if routed to DOCUMENT.")
+    doc_id: Optional[str] = Field(None, description="Optional doc_id filter if routed to DOCUMENT.")
+    filter_conditions: Optional[Dict[str, Any]] = Field(None, description="Optional metadata filter conditions.")
 
 class UnifiedQueryResponse(BaseModel):
     query: str
@@ -63,7 +65,7 @@ async def unified_query(request: UnifiedQueryRequest, req: Request):
     t_start = time.perf_counter()
     request_id = getattr(req.state, "request_id", "unknown")
     
-    cache_key = get_cache_key(request.query, request.top_k)
+    cache_key = get_cache_key(request.query, request.top_k, request.doc_id, request.filter_conditions)
     cached_response = cache_service.get(cache_key)
     
     if cached_response:
@@ -132,7 +134,17 @@ async def unified_query(request: UnifiedQueryRequest, req: Request):
         else:
             # Document retrieval (RAG)
             trace_context.set({})
-            answer, sources = rag_service.query(question=request.query, top_k=request.top_k)
+            filters = {}
+            if request.filter_conditions:
+                filters.update(request.filter_conditions)
+            if request.doc_id:
+                filters["doc_id"] = request.doc_id
+
+            answer, sources = rag_service.query(
+                question=request.query,
+                top_k=request.top_k,
+                filter_conditions=filters if filters else None
+            )
             internal_metrics = trace_context.get()
             
             total_latency = (time.perf_counter() - t_start) * 1000
@@ -165,6 +177,7 @@ async def unified_query(request: UnifiedQueryRequest, req: Request):
             )
             cache_service.set(cache_key, response)
             return response
+
             
     except HTTPException:
         raise

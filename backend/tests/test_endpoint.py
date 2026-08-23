@@ -5,19 +5,26 @@ import os
 client = TestClient(app)
 
 def test_chunking_endpoint():
-    file_path = "sample.txt"
+    file_path = "sample_test_chunking.txt"
     with open(file_path, "wb") as f:
         f.write(b"This is a sample document that we will upload to test chunking. " * 20)
 
-    with open(file_path, "rb") as f:
-        response = client.post("/api/v1/documents/chunks", files={"file": ("sample.txt", f, "text/plain")})
-        
-    print("Status Code:", response.status_code)
-    data = response.json()
-    print("Filename:", data["filename"])
-    print("Total Sections:", data["total_extracted_sections"])
-    print("Total Chunks:", data["total_chunks"])
-    print("First chunk preview:", data["chunks"][0] if data["chunks"] else None)
+    try:
+        with open(file_path, "rb") as f:
+            response = client.post("/api/v1/documents/chunks", files={"file": ("sample_test_chunking.txt", f, "text/plain")})
+            
+        assert response.status_code == 200
+        data = response.json()
+        assert data["filename"] == "sample_test_chunking.txt"
+        assert data["total_extracted_sections"] >= 1
+        assert data["total_chunks"] >= 1
+        assert len(data["chunks"]) == data["total_chunks"]
+        assert "chunk_id" in data["chunks"][0]
+        assert "doc_id" in data
+        assert "text" in data["chunks"][0]
+    finally:
+        if os.path.exists(file_path):
+            os.remove(file_path)
 
 if __name__ == "__main__":
     test_chunking_endpoint()

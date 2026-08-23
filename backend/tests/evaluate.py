@@ -110,9 +110,10 @@ def index_evaluation_documents(embedding_service: LocalEmbeddingService, qdrant_
         text = f.read()
     extracted_data = [{"page_number": 1, "text": text, "metadata": {"type": "txt"}}]
     chunker = DocumentChunker(chunk_size=200, chunk_overlap=50)
-    chunks = chunker.chunk_document("eval_doc.txt", "txt", extracted_data)
+    chunks = chunker.chunk_document("eval_doc.txt", "txt", extracted_data, doc_id="doc_eval_01")
     embedded_chunks = embedding_service.embed_chunks(chunks)
     qdrant_service.upsert_chunks(embedded_chunks)
+
 
 def run_evaluation() -> Dict[str, Any]:
     dataset_path = "backend/tests/data/rag_eval.json"

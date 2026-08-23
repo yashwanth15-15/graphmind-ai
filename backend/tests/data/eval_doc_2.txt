@@ -1,0 +1,10 @@
+GraphMind Enterprise Security and Deployment Guide
+By Marcus Vance
+
+GraphMind Enterprise provides role-based access control (RBAC) and federated identity integration. It supports SAML 2.0 and OAuth2 for single sign-on (SSO) authentication across enterprise teams.
+
+For caching and session acceleration, GraphMind connects to an in-memory Redis cluster. The default port for the Redis caching instance is 6379.
+
+For enterprise clustering, GraphMind connects to high-availability vector clusters deployed on Kubernetes.
+
+The Chief Technology Officer (CTO) of GraphMind AI is Marcus Vance, who co-founded the project in 2023 in Seattle, Washington before the headquarters moved to Austin.

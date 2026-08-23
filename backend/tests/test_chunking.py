@@ -42,16 +42,35 @@ def test_overlap_behavior():
 def test_metadata_preservation():
     chunker = DocumentChunker(chunk_size=100, chunk_overlap=20)
     pages = [
-        {"page_number": 1, "text": "Slide 1 text", "metadata": {"type": "pptx_slide"}},
-        {"page_number": 2, "text": "Slide 2 text", "metadata": {"type": "pptx_slide"}}
+        {"page_number": 1, "text": "Slide 1 text", "metadata": {"type": "pptx_slide", "title": "Intro"}},
+        {"page_number": 2, "text": "Slide 2 text", "metadata": {"type": "pptx_slide", "title": "Architecture"}}
     ]
-    chunks = chunker.chunk_document("presentation.pptx", "pptx", pages)
+    chunks = chunker.chunk_document("presentation.pptx", "pptx", pages, doc_id="custom_doc_123")
     
     assert len(chunks) == 2
     assert chunks[0]["page_number"] == 1
     assert chunks[0]["chunk_index"] == 0
     assert chunks[0]["source"] == "presentation.pptx"
+    assert chunks[0]["doc_id"] == "custom_doc_123"
+    assert chunks[0]["metadata"]["title"] == "Intro"
+    assert "chunk_id" in chunks[0]
+    assert len(chunks[0]["chunk_id"]) == 32
     
     assert chunks[1]["page_number"] == 2
     assert chunks[1]["chunk_index"] == 1
     assert chunks[1]["source"] == "presentation.pptx"
+    assert chunks[1]["doc_id"] == "custom_doc_123"
+    assert chunks[1]["metadata"]["title"] == "Architecture"
+    assert chunks[0]["chunk_id"] != chunks[1]["chunk_id"]
+
+def test_chunking_whitespace_and_empty_filtering():
+    chunker = DocumentChunker(chunk_size=100, chunk_overlap=20)
+    pages = [
+        {"page_number": 1, "text": "   \n\n  Valid text with whitespace.   \n\n  ", "metadata": {}},
+        {"page_number": 2, "text": "   \n\t   ", "metadata": {}}
+    ]
+    chunks = chunker.chunk_document("test.txt", "txt", pages)
+    assert len(chunks) == 1
+    assert chunks[0]["text"] == "Valid text with whitespace."
+    assert chunks[0]["page_number"] == 1
+

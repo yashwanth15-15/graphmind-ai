@@ -1,12 +1,22 @@
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from backend.app.services.vector_store import QdrantService
 
 class RetrievalService:
     def __init__(self, qdrant_service: QdrantService):
         self.qdrant_service = qdrant_service
         
-    def search(self, query_vector: List[float], top_k: int = 5) -> List[Dict[str, Any]]:
+    def search(
+        self,
+        query_vector: List[float],
+        top_k: int = 5,
+        filter_conditions: Optional[Dict[str, Any]] = None
+    ) -> List[Dict[str, Any]]:
         """
-        Delegates vector search to the underlying Qdrant service.
+        Delegates vector search to the underlying Qdrant service with optional filter conditions.
         """
-        return self.qdrant_service.search(query_vector=query_vector, top_k=top_k)
+        return self.qdrant_service.search(
+            query_vector=query_vector,
+            top_k=top_k,
+            filter_conditions=filter_conditions
+        )
+
