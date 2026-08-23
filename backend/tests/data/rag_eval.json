@@ -1,52 +1,82 @@
 [
   {
+    "id": "q1",
     "question": "What is GraphMind AI?",
+    "is_answerable": true,
     "expected_source": "eval_doc.txt",
-    "expected_keywords": ["unified knowledge platform", "enterprise environments"]
+    "expected_keywords": ["unified knowledge platform", "enterprise environments"],
+    "distractors_to_avoid": []
   },
   {
+    "id": "q2",
     "question": "Which graph database does GraphMind use?",
+    "is_answerable": true,
     "expected_source": "eval_doc.txt",
-    "expected_keywords": ["Neo4j"]
+    "expected_keywords": ["Neo4j"],
+    "distractors_to_avoid": []
   },
   {
+    "id": "q3",
     "question": "How are passwords secured in GraphMind?",
+    "is_answerable": true,
     "expected_source": "eval_doc.txt",
-    "expected_keywords": ["bcrypt", "PostgreSQL"]
+    "expected_keywords": ["bcrypt", "PostgreSQL"],
+    "distractors_to_avoid": []
   },
   {
+    "id": "q4",
     "question": "What is the primary programming language for GraphMind backend extensions?",
+    "is_answerable": true,
     "expected_source": "eval_doc.txt",
-    "expected_keywords": ["Python 3.11"]
+    "expected_keywords": ["Python 3.11"],
+    "distractors_to_avoid": []
   },
   {
+    "id": "q5",
     "question": "Who is the CEO of GraphMind AI?",
+    "is_answerable": true,
     "expected_source": "eval_doc.txt",
-    "expected_keywords": ["Elon Musk"]
+    "expected_keywords": ["Elon Musk"],
+    "distractors_to_avoid": []
   },
   {
+    "id": "q6",
     "question": "When is the plugin architecture expected to be released?",
+    "is_answerable": true,
     "expected_source": "eval_doc.txt",
-    "expected_keywords": ["v2.0", "late 2027"]
+    "expected_keywords": ["v2.0", "late 2027"],
+    "distractors_to_avoid": []
   },
   {
+    "id": "q7",
     "question": "Does GraphMind use OpenAI?",
+    "is_answerable": true,
     "expected_source": "eval_doc.txt",
-    "expected_keywords": ["no partnership", "locally"]
+    "expected_keywords": ["locally"],
+    "distractors_to_avoid": ["A common distractor query"]
   },
   {
+    "id": "q8",
     "question": "What port does the relational database run on?",
+    "is_answerable": true,
     "expected_source": "eval_doc.txt",
-    "expected_keywords": ["5432"]
+    "expected_keywords": ["5432"],
+    "distractors_to_avoid": []
   },
   {
+    "id": "q9",
     "question": "What is the capital of France?",
+    "is_answerable": false,
     "expected_source": null,
-    "expected_keywords": []
+    "expected_keywords": [],
+    "distractors_to_avoid": ["Paris"]
   },
   {
+    "id": "q10",
     "question": "Who won the superbowl in 2024?",
+    "is_answerable": false,
     "expected_source": null,
-    "expected_keywords": []
+    "expected_keywords": [],
+    "distractors_to_avoid": ["Kansas City", "Chiefs", "49ers"]
   }
 ]
