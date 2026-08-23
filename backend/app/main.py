@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.app.routers import documents, search, rag
+from backend.app.routers import documents, search, rag, query
 
 app = FastAPI(
     title="GraphMind AI API",
@@ -28,3 +28,4 @@ def health_check():
 app.include_router(documents.router)
 app.include_router(search.router)
 app.include_router(rag.router)
+app.include_router(query.router)
