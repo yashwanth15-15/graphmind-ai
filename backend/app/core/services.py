@@ -20,7 +20,11 @@ cache_service = InMemoryCache(max_size=1000)
 
 # Retrieval, LLM, and RAG Pipeline Singletons
 retrieval_service = RetrievalService(qdrant_service=qdrant_service)
-llm_service = OllamaService(model_name=settings.LLM_MODEL)
+llm_service = OllamaService(
+    model_name=settings.LLM_MODEL,
+    temperature=settings.LLM_TEMPERATURE,
+    num_predict=settings.LLM_NUM_PREDICT
+)
 rag_service = RAGService(
     embedding_service=embedding_service,
     retrieval_service=retrieval_service,

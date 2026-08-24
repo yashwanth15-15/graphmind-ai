@@ -4,7 +4,9 @@ class Settings(BaseSettings):
     # LLM Configuration
     LLM_PROVIDER: str = "ollama"
     LLM_MODEL: str = "qwen2.5:3b"
-    
+    LLM_TEMPERATURE: float = 0.0
+    LLM_NUM_PREDICT: int = 256
+
     # Embedding Configuration
     EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
     
