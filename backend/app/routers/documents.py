@@ -6,17 +6,10 @@ import pypdf
 from pptx import Presentation
 
 from backend.app.core.config import settings
+from backend.app.core.services import embedding_service, qdrant_service, cache_service
 from backend.app.services.chunking import DocumentChunker
-from backend.app.services.embeddings import LocalEmbeddingService
-from backend.app.services.vector_store import QdrantService
 
 router = APIRouter(prefix="/api/v1/documents", tags=["Documents"])
-
-embedding_service = LocalEmbeddingService()
-qdrant_service = QdrantService(
-    location=settings.QDRANT_URL,
-    collection_name=settings.QDRANT_COLLECTION
-)
 
 def validate_and_extract_file(file: UploadFile, content: bytes) -> str:
     """Validate file presence, size limits, and extension."""
@@ -121,10 +114,7 @@ async def delete_document(doc_id: str):
 
     # Invalidate cached queries touching this document
     try:
-        from backend.app.routers.rag import cache_service as rag_cache
-        from backend.app.routers.query import cache_service as query_cache
-        rag_cache.invalidate_doc(doc_id)
-        query_cache.invalidate_doc(doc_id)
+        cache_service.invalidate_doc(doc_id)
     except Exception as e:
         print(f"Warning: Cache invalidation failed for {doc_id}: {e}")
 
@@ -226,10 +216,7 @@ async def index_document(
         # Safe re-indexing replacement: purge existing vectors for effective_doc_id and upsert new vectors
         qdrant_service.delete_document(effective_doc_id)
         try:
-            from backend.app.routers.rag import cache_service as rag_cache
-            from backend.app.routers.query import cache_service as query_cache
-            rag_cache.invalidate_doc(effective_doc_id)
-            query_cache.invalidate_doc(effective_doc_id)
+            cache_service.invalidate_doc(effective_doc_id)
         except Exception:
             pass
 

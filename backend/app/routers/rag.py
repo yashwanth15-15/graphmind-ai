@@ -4,36 +4,21 @@ from typing import List, Optional, Dict, Any
 import time
 
 from backend.app.core.config import settings
-from backend.app.services.embeddings import LocalEmbeddingService
-from backend.app.services.vector_store import QdrantService
-from backend.app.retrieval.service import RetrievalService
-from backend.app.llm.ollama_service import OllamaService
-from backend.app.rag.service import RAGService
+from backend.app.core.services import (
+    embedding_service,
+    qdrant_service,
+    retrieval_service,
+    llm_service,
+    rag_service,
+    cache_service,
+)
 from backend.app.observability.models import RequestMetrics
 from backend.app.observability.metrics import estimate_tokens, trace_context
 from backend.app.observability.logging import log_request_metrics
 
 import hashlib
-from backend.app.cache.service import InMemoryCache
 
 router = APIRouter(prefix="/api/v1/rag", tags=["RAG"])
-
-# Initialize services using config
-embedding_service = LocalEmbeddingService(model_name=settings.EMBEDDING_MODEL)
-qdrant_service = QdrantService(
-    location=settings.QDRANT_URL,
-    collection_name=settings.QDRANT_COLLECTION
-)
-retrieval_service = RetrievalService(qdrant_service=qdrant_service)
-llm_service = OllamaService(model_name=settings.LLM_MODEL)
-
-rag_service = RAGService(
-    embedding_service=embedding_service,
-    retrieval_service=retrieval_service,
-    llm_service=llm_service
-)
-
-cache_service = InMemoryCache()
 
 def get_cache_key(query: str, top_k: int, doc_id: Optional[str] = None, filter_conditions: Optional[Dict[str, Any]] = None) -> str:
     return hashlib.md5(f"rag:{query}:{top_k}:{doc_id}:{filter_conditions}".encode()).hexdigest()

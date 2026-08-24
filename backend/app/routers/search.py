@@ -2,16 +2,9 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
 from backend.app.core.config import settings
-from backend.app.services.embeddings import LocalEmbeddingService
-from backend.app.services.vector_store import QdrantService
+from backend.app.core.services import embedding_service, qdrant_service
 
 router = APIRouter(prefix="/api/v1/search", tags=["Search"])
-
-embedding_service = LocalEmbeddingService(model_name=settings.EMBEDDING_MODEL)
-qdrant_service = QdrantService(
-    location=settings.QDRANT_URL,
-    collection_name=settings.QDRANT_COLLECTION
-)
 
 class SearchRequest(BaseModel):
     query: str = Field(..., min_length=1, description="The search query.")
