@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     MAX_CONTEXT_CHARS: int = 2000
     SCORE_THRESHOLD: float = 0.3
     
+    # Document Upload & Ingestion Configuration
+    MAX_UPLOAD_FILE_SIZE_MB: int = 50
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 settings = Settings()

@@ -135,3 +135,118 @@ class QdrantService:
             print(f"Search failed: {e}")
             return []
 
+    def delete_document(self, doc_id: str) -> int:
+        """
+        Deletes all vector points associated with a specific doc_id.
+        Returns the number of deleted chunks.
+        """
+        try:
+            doc_filter = models.Filter(
+                must=[models.FieldCondition(key="doc_id", match=models.MatchValue(value=doc_id))]
+            )
+            count_res = self.client.count(
+                collection_name=self.collection_name,
+                count_filter=doc_filter
+            )
+            total_points = count_res.count
+            if total_points > 0:
+                self.client.delete(
+                    collection_name=self.collection_name,
+                    points_selector=models.FilterSelector(filter=doc_filter)
+                )
+            return total_points
+        except Exception as e:
+            print(f"Error deleting document {doc_id}: {e}")
+            return 0
+
+    def get_document_metadata(self, doc_id: str) -> Optional[Dict[str, Any]]:
+        """
+        Retrieves aggregated metadata for a specific indexed document.
+        """
+        try:
+            doc_filter = models.Filter(
+                must=[models.FieldCondition(key="doc_id", match=models.MatchValue(value=doc_id))]
+            )
+            points, _ = self.client.scroll(
+                collection_name=self.collection_name,
+                scroll_filter=doc_filter,
+                limit=1000,
+                with_payload=True,
+                with_vectors=False
+            )
+            if not points:
+                return None
+
+            first_payload = points[0].payload or {}
+            filename = first_payload.get("source", "unknown")
+            doc_type = first_payload.get("document_type", "unknown")
+            page_numbers = sorted(list({p.payload.get("page_number") for p in points if p.payload and p.payload.get("page_number") is not None}))
+
+            chunk_previews = []
+            for p in points:
+                pl = p.payload or {}
+                chunk_previews.append({
+                    "chunk_id": pl.get("chunk_id", str(p.id)),
+                    "chunk_index": pl.get("chunk_index", 0),
+                    "page_number": pl.get("page_number"),
+                    "text_preview": (pl.get("text", "")[:120] + "...") if len(pl.get("text", "")) > 120 else pl.get("text", "")
+                })
+            chunk_previews.sort(key=lambda x: x["chunk_index"])
+
+            return {
+                "doc_id": doc_id,
+                "filename": filename,
+                "document_type": doc_type,
+                "total_chunks": len(points),
+                "page_count": len(page_numbers),
+                "page_numbers": page_numbers,
+                "chunks": chunk_previews
+            }
+        except Exception as e:
+            print(f"Error retrieving metadata for document {doc_id}: {e}")
+            return None
+
+    def list_indexed_documents(self) -> List[Dict[str, Any]]:
+        """
+        Lists all uniquely indexed documents and their summary metadata.
+        Optimized to retrieve only lightweight summary metadata fields without full text.
+        """
+        try:
+            points, _ = self.client.scroll(
+                collection_name=self.collection_name,
+                limit=10000,
+                with_payload=["doc_id", "source", "document_type", "page_number"],
+                with_vectors=False
+            )
+
+            docs_map: Dict[str, Dict[str, Any]] = {}
+            for p in points:
+                pl = p.payload or {}
+                doc_id = pl.get("doc_id") or pl.get("source") or "unknown"
+                if doc_id not in docs_map:
+                    docs_map[doc_id] = {
+                        "doc_id": doc_id,
+                        "filename": pl.get("source", "unknown"),
+                        "document_type": pl.get("document_type", "unknown"),
+                        "total_chunks": 0,
+                        "pages_set": set()
+                    }
+                docs_map[doc_id]["total_chunks"] += 1
+                if pl.get("page_number") is not None:
+                    docs_map[doc_id]["pages_set"].add(pl.get("page_number"))
+
+            result = []
+            for doc_id, data in docs_map.items():
+                result.append({
+                    "doc_id": data["doc_id"],
+                    "filename": data["filename"],
+                    "document_type": data["document_type"],
+                    "total_chunks": data["total_chunks"],
+                    "page_count": len(data["pages_set"])
+                })
+            result.sort(key=lambda x: x["filename"])
+            return result
+        except Exception as e:
+            print(f"Error listing indexed documents: {e}")
+            return []
+

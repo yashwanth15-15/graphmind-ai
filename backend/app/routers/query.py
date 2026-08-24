@@ -175,7 +175,7 @@ async def unified_query(request: UnifiedQueryRequest, req: Request):
                 route_decision=decision,
                 sources=[RAGSource(**s) for s in sources]
             )
-            cache_service.set(cache_key, response)
+            cache_service.set(cache_key, response, doc_id=request.doc_id)
             return response
 
             

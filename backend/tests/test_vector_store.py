@@ -109,3 +109,68 @@ def test_qdrant_filtered_search(qdrant_service):
     assert any(r["text"] == "Python guide" for r in res_pdf)
     assert not any(r["text"] == "Java guide" for r in res_pdf)
 
+def test_delete_document(qdrant_service):
+    dummy_vec = [0.2] * 384
+    chunks = [
+        {"doc_id": "del_doc", "text": "To be deleted 1", "source": "del.txt", "document_type": "txt", "chunk_index": 0, "embedding": dummy_vec},
+        {"doc_id": "del_doc", "text": "To be deleted 2", "source": "del.txt", "document_type": "txt", "chunk_index": 1, "embedding": dummy_vec},
+        {"doc_id": "keep_doc", "text": "To be kept", "source": "keep.txt", "document_type": "txt", "chunk_index": 0, "embedding": dummy_vec},
+    ]
+    qdrant_service.upsert_chunks(chunks)
+
+    deleted_count = qdrant_service.delete_document("del_doc")
+    assert deleted_count == 2
+
+    # Verify del_doc is gone but keep_doc remains
+    del_res = qdrant_service.search(dummy_vec, top_k=5, filter_conditions={"doc_id": "del_doc"})
+    assert len(del_res) == 0
+    keep_res = qdrant_service.search(dummy_vec, top_k=5, filter_conditions={"doc_id": "keep_doc"})
+    assert len(keep_res) == 1
+
+def test_get_document_metadata(qdrant_service):
+    dummy_vec = [0.3] * 384
+    chunks = [
+        {"doc_id": "meta_doc", "text": "Page 1 intro", "source": "meta.pdf", "document_type": "pdf", "page_number": 1, "chunk_index": 0, "embedding": dummy_vec},
+        {"doc_id": "meta_doc", "text": "Page 2 details", "source": "meta.pdf", "document_type": "pdf", "page_number": 2, "chunk_index": 1, "embedding": dummy_vec},
+    ]
+    qdrant_service.upsert_chunks(chunks)
+
+    meta = qdrant_service.get_document_metadata("meta_doc")
+    assert meta is not None
+    assert meta["doc_id"] == "meta_doc"
+    assert meta["filename"] == "meta.pdf"
+    assert meta["document_type"] == "pdf"
+    assert meta["total_chunks"] == 2
+    assert meta["page_count"] == 2
+    assert meta["page_numbers"] == [1, 2]
+    assert len(meta["chunks"]) == 2
+    assert meta["chunks"][0]["chunk_index"] == 0
+    assert meta["chunks"][1]["chunk_index"] == 1
+
+    # Non-existent doc
+    assert qdrant_service.get_document_metadata("non_existent") is None
+
+def test_list_indexed_documents(qdrant_service):
+    fresh_service = QdrantService(location=":memory:", collection_name="test_list_docs", vector_size=384)
+    dummy_vec = [0.4] * 384
+    chunks = [
+        {"doc_id": "doc1", "text": "Content 1", "source": "fileA.txt", "document_type": "txt", "page_number": 1, "chunk_index": 0, "embedding": dummy_vec},
+        {"doc_id": "doc2", "text": "Content 2a", "source": "fileB.pdf", "document_type": "pdf", "page_number": 1, "chunk_index": 0, "embedding": dummy_vec},
+        {"doc_id": "doc2", "text": "Content 2b", "source": "fileB.pdf", "document_type": "pdf", "page_number": 2, "chunk_index": 1, "embedding": dummy_vec},
+    ]
+    fresh_service.upsert_chunks(chunks)
+
+    doc_list = fresh_service.list_indexed_documents()
+    assert len(doc_list) == 2
+
+    doc_map = {d["doc_id"]: d for d in doc_list}
+    assert "doc1" in doc_map
+    assert doc_map["doc1"]["filename"] == "fileA.txt"
+    assert doc_map["doc1"]["total_chunks"] == 1
+    assert doc_map["doc1"]["page_count"] == 1
+
+    assert "doc2" in doc_map
+    assert doc_map["doc2"]["filename"] == "fileB.pdf"
+    assert doc_map["doc2"]["total_chunks"] == 2
+    assert doc_map["doc2"]["page_count"] == 2
+
