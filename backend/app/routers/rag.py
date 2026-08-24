@@ -16,6 +16,7 @@ from backend.app.observability.models import RequestMetrics
 from backend.app.observability.metrics import estimate_tokens, trace_context
 from backend.app.observability.logging import log_request_metrics
 
+import asyncio
 import hashlib
 
 router = APIRouter(prefix="/api/v1/rag", tags=["RAG"])
@@ -46,19 +47,24 @@ class RAGQueryResponse(BaseModel):
 
 @router.post("/query", response_model=RAGQueryResponse)
 async def query_rag(request: RAGQueryRequest, req: Request):
+    t_start = time.perf_counter()
+    request_id = getattr(req.state, "request_id", "unknown")
+
     if not request.query.strip():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Query cannot be empty"
         )
-        
-    t_start = time.perf_counter()
-    request_id = getattr(req.state, "request_id", "unknown")
-    
-    cache_key = get_cache_key(request.query, request.top_k, request.doc_id, request.filter_conditions)
+
+    # Check cache first
+    cache_key = get_cache_key(
+        query=request.query,
+        top_k=request.top_k,
+        doc_id=request.doc_id,
+        filter_conditions=request.filter_conditions
+    )
     cached_response = cache_service.get(cache_key)
-    
-    if cached_response:
+    if cached_response is not None:
         total_latency = (time.perf_counter() - t_start) * 1000
         metrics = RequestMetrics(
             request_id=request_id,
@@ -86,7 +92,8 @@ async def query_rag(request: RAGQueryRequest, req: Request):
         if request.doc_id:
             filters["doc_id"] = request.doc_id
 
-        answer, sources = rag_service.query(
+        answer, sources = await asyncio.to_thread(
+            rag_service.query,
             question=request.query,
             top_k=request.top_k,
             filter_conditions=filters if filters else None

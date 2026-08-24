@@ -1,3 +1,4 @@
+import asyncio
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from typing import List, Dict, Any, Optional
@@ -22,12 +23,12 @@ class SearchResult(BaseModel):
 async def search_documents(request: SearchRequest):
     if not request.query.strip():
         raise HTTPException(status_code=400, detail="Query cannot be empty")
-        
-    # Embed the query
+
+    # Embed the query off the event loop
     dummy_chunks = [{"text": request.query}]
-    embedded = embedding_service.embed_chunks(dummy_chunks)
+    embedded = await asyncio.to_thread(embedding_service.embed_chunks, dummy_chunks)
     query_vector = embedded[0]["embedding"]
-    
+
     filters = {}
     if request.filter_conditions:
         filters.update(request.filter_conditions)
@@ -38,13 +39,14 @@ async def search_documents(request: SearchRequest):
     if request.document_type:
         filters["document_type"] = request.document_type
 
-    # Search Qdrant
-    results = qdrant_service.search(
+    # Search Qdrant off the event loop
+    results = await asyncio.to_thread(
+        qdrant_service.search,
         query_vector=query_vector,
         top_k=request.top_k,
         filter_conditions=filters if filters else None
     )
-    
+
     return SearchResult(
         query=request.query,
         results=results

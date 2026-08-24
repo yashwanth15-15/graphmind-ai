@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException, status, Request
 from pydantic import BaseModel, Field
 from typing import List, Optional, Dict, Any
 import time
+import asyncio
 
 from backend.app.core.config import settings
 from backend.app.core.services import (
@@ -83,7 +84,7 @@ async def unified_query(request: UnifiedQueryRequest, req: Request):
             user_prompt = request.query
             
             t_gen_start = time.perf_counter()
-            answer = llm_service.generate(system_prompt=system_prompt, user_prompt=user_prompt)
+            answer = await asyncio.to_thread(llm_service.generate, system_prompt=system_prompt, user_prompt=user_prompt)
             t_gen_end = time.perf_counter()
             
             gen_latency = (t_gen_end - t_gen_start) * 1000
@@ -126,7 +127,8 @@ async def unified_query(request: UnifiedQueryRequest, req: Request):
             if request.doc_id:
                 filters["doc_id"] = request.doc_id
 
-            answer, sources = rag_service.query(
+            answer, sources = await asyncio.to_thread(
+                rag_service.query,
                 question=request.query,
                 top_k=request.top_k,
                 filter_conditions=filters if filters else None

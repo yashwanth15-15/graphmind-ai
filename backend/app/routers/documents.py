@@ -1,3 +1,4 @@
+import asyncio
 import hashlib
 from fastapi import APIRouter, UploadFile, File, HTTPException, Form, status
 from typing import List, Dict, Any, Optional
@@ -80,7 +81,7 @@ async def list_documents():
     """
     List all uniquely indexed documents with aggregate summary metadata.
     """
-    docs = qdrant_service.list_indexed_documents()
+    docs = await asyncio.to_thread(qdrant_service.list_indexed_documents)
     return {
         "total_documents": len(docs),
         "documents": docs
@@ -91,7 +92,7 @@ async def get_document(doc_id: str):
     """
     Retrieve document metadata, chunk statistics, and chunk previews for a specific document.
     """
-    doc_meta = qdrant_service.get_document_metadata(doc_id)
+    doc_meta = await asyncio.to_thread(qdrant_service.get_document_metadata, doc_id)
     if not doc_meta:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -105,7 +106,7 @@ async def delete_document(doc_id: str):
     Delete all vector points associated with a specific document ID.
     Also invalidates relevant cached query responses.
     """
-    deleted_count = qdrant_service.delete_document(doc_id)
+    deleted_count = await asyncio.to_thread(qdrant_service.delete_document, doc_id)
     if deleted_count == 0:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -134,7 +135,7 @@ async def upload_document(
     file_ext = validate_and_extract_file(file, content)
 
     effective_doc_id = doc_id if doc_id else hashlib.md5(f"{file.filename}_{len(content)}".encode("utf-8")).hexdigest()[:16]
-    extracted_data = parse_document_content(file_ext, content)
+    extracted_data = await asyncio.to_thread(parse_document_content, file_ext, content)
 
     return {
         "doc_id": effective_doc_id,
@@ -154,10 +155,10 @@ async def extract_and_chunk_document(
     file_ext = validate_and_extract_file(file, content)
 
     effective_doc_id = doc_id if doc_id else hashlib.md5(f"{file.filename}_{len(content)}".encode("utf-8")).hexdigest()[:16]
-    extracted_data = parse_document_content(file_ext, content)
+    extracted_data = await asyncio.to_thread(parse_document_content, file_ext, content)
 
     chunker = DocumentChunker(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
-    chunks = chunker.chunk_document(file.filename, file_ext, extracted_data, doc_id=effective_doc_id)
+    chunks = await asyncio.to_thread(chunker.chunk_document, file.filename, file_ext, extracted_data, doc_id=effective_doc_id)
 
     return {
         "doc_id": effective_doc_id,
@@ -178,12 +179,12 @@ async def extract_chunk_and_embed_document(
     file_ext = validate_and_extract_file(file, content)
 
     effective_doc_id = doc_id if doc_id else hashlib.md5(f"{file.filename}_{len(content)}".encode("utf-8")).hexdigest()[:16]
-    extracted_data = parse_document_content(file_ext, content)
+    extracted_data = await asyncio.to_thread(parse_document_content, file_ext, content)
 
     chunker = DocumentChunker(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
-    chunks = chunker.chunk_document(file.filename, file_ext, extracted_data, doc_id=effective_doc_id)
+    chunks = await asyncio.to_thread(chunker.chunk_document, file.filename, file_ext, extracted_data, doc_id=effective_doc_id)
 
-    embedded_chunks = embedding_service.embed_chunks(chunks)
+    embedded_chunks = await asyncio.to_thread(embedding_service.embed_chunks, chunks)
 
     return {
         "doc_id": effective_doc_id,
@@ -204,23 +205,23 @@ async def index_document(
     file_ext = validate_and_extract_file(file, content)
 
     effective_doc_id = doc_id if doc_id else hashlib.md5(f"{file.filename}_{len(content)}".encode("utf-8")).hexdigest()[:16]
-    extracted_data = parse_document_content(file_ext, content)
+    extracted_data = await asyncio.to_thread(parse_document_content, file_ext, content)
 
     chunker = DocumentChunker(chunk_size=chunk_size, chunk_overlap=chunk_overlap)
-    chunks = chunker.chunk_document(file.filename, file_ext, extracted_data, doc_id=effective_doc_id)
+    chunks = await asyncio.to_thread(chunker.chunk_document, file.filename, file_ext, extracted_data, doc_id=effective_doc_id)
 
     try:
         # Embed all chunks first; if embedding fails, existing document vectors remain untouched in Qdrant
-        embedded_chunks = embedding_service.embed_chunks(chunks)
+        embedded_chunks = await asyncio.to_thread(embedding_service.embed_chunks, chunks)
 
         # Safe re-indexing replacement: purge existing vectors for effective_doc_id and upsert new vectors
-        qdrant_service.delete_document(effective_doc_id)
+        await asyncio.to_thread(qdrant_service.delete_document, effective_doc_id)
         try:
             cache_service.invalidate_doc(effective_doc_id)
         except Exception:
             pass
 
-        vectors_stored = qdrant_service.upsert_chunks(embedded_chunks)
+        vectors_stored = await asyncio.to_thread(qdrant_service.upsert_chunks, embedded_chunks)
     except HTTPException:
         raise
     except Exception as e:
