@@ -38,14 +38,14 @@ export const VectorExplorer: React.FC = () => {
   };
 
   const sampleSearchQueries = [
-    'Neo4j graph database',
+    'GraphMind system architecture',
     'PostgreSQL port and credentials',
-    'CEO and leadership team',
-    'plugin architecture v2.0 release date',
+    'Embedding vector dimensions and cosine similarity',
+    'Document chunking overlap and token limits',
   ];
 
   return (
-    <div style={{ padding: '1.5rem 2rem', overflowY: 'auto', height: '100%', backgroundColor: 'var(--bg-app)' }}>
+    <div style={{ padding: '1.75rem 2rem', overflowY: 'auto', height: '100%', backgroundColor: 'var(--bg-app)' }}>
       {/* Search Header & Controls */}
       <form onSubmit={handleSearch} style={{ marginBottom: '1.5rem' }}>
         <div
@@ -71,12 +71,12 @@ export const VectorExplorer: React.FC = () => {
                 style={{
                   width: '100%',
                   paddingLeft: '2.5rem',
-                  fontSize: '0.95rem',
+                  fontSize: '0.92rem',
                   height: '42px',
                 }}
               />
               <Search
-                size={18}
+                size={17}
                 style={{
                   position: 'absolute',
                   left: '0.85rem',
@@ -93,7 +93,7 @@ export const VectorExplorer: React.FC = () => {
               type="submit"
               loading={loading}
               disabled={!query.trim()}
-              icon={<Search size={16} />}
+              icon={<Search size={15} />}
             >
               Search
             </Button>
@@ -107,7 +107,7 @@ export const VectorExplorer: React.FC = () => {
               justifyContent: 'space-between',
               flexWrap: 'wrap',
               gap: '1rem',
-              fontSize: '12px',
+              fontSize: '11.5px',
               color: 'var(--text-secondary)',
               borderTop: '1px solid var(--border-subtle)',
               paddingTop: '0.75rem',
@@ -115,7 +115,7 @@ export const VectorExplorer: React.FC = () => {
           >
             {/* Top K selector slider */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <SlidersHorizontal size={14} style={{ color: 'var(--primary)' }} />
+              <SlidersHorizontal size={13} style={{ color: 'var(--primary)' }} />
               <span>Top K Chunks:</span>
               <input
                 type="range"
@@ -125,23 +125,25 @@ export const VectorExplorer: React.FC = () => {
                 onChange={(e) => setTopK(Number(e.target.value))}
                 style={{ width: '100px', accentColor: 'var(--primary)', cursor: 'pointer' }}
               />
-              <span style={{ fontWeight: 700, color: 'var(--text-primary)', minWidth: '20px' }}>{topK}</span>
+              <span style={{ fontWeight: 700, color: 'var(--text-primary)', minWidth: '20px', fontFamily: 'var(--font-mono)' }}>
+                {topK}
+              </span>
             </div>
 
             {/* Document Scope Filter */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Layers size={14} style={{ color: 'var(--accent-cyan)' }} />
-              <span>Filter Document:</span>
+              <Layers size={13} style={{ color: 'var(--accent-cyan)' }} />
+              <span>Document Filter:</span>
               <select
                 value={selectedDocId || ''}
                 onChange={(e) => setSelectedDocId(e.target.value || null)}
                 style={{
-                  fontSize: '12px',
+                  fontSize: '11.5px',
                   padding: '3px 8px',
                   backgroundColor: 'var(--bg-input)',
                 }}
               >
-                <option value="">All Documents</option>
+                <option value="">All Documents ({documents.length})</option>
                 {documents.map((d) => (
                   <option key={d.doc_id} value={d.doc_id}>
                     {d.filename}
@@ -165,17 +167,17 @@ export const VectorExplorer: React.FC = () => {
             alignItems: 'center',
             justifyContent: 'space-between',
             marginBottom: '1rem',
-            fontSize: '0.9rem',
+            fontSize: '0.88rem',
             color: 'var(--text-secondary)',
           }}
         >
           <span>
-            Found <strong>{results.length}</strong> matching chunk{results.length === 1 ? '' : 's'} for "
+            Found <strong style={{ color: 'var(--text-primary)' }}>{results.length}</strong> matching chunk{results.length === 1 ? '' : 's'} for "
             <span style={{ color: 'var(--text-primary)' }}>{lastExecutedQuery}</span>"
           </span>
-          {results.length > 0 && (
+          {results.length > 0 && results[0].score !== undefined && (
             <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-              Highest similarity score: <strong>{(results[0].score * 100).toFixed(1)}%</strong>
+              Top similarity: <strong style={{ color: 'var(--accent-emerald)' }}>{(results[0].score * 100).toFixed(1)}%</strong>
             </span>
           )}
         </div>
@@ -183,7 +185,7 @@ export const VectorExplorer: React.FC = () => {
 
       {/* Results List */}
       {results !== null && !loading && results.length > 0 && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingBottom: '2rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', paddingBottom: '2.5rem' }}>
           {results.map((item, idx) => (
             <SearchResultCard key={`${item.doc_id || item.source}_${idx}`} result={item} rank={idx + 1} />
           ))}
@@ -200,15 +202,15 @@ export const VectorExplorer: React.FC = () => {
 
       {/* Initial Landing State */}
       {results === null && !loading && (
-        <div style={{ maxWidth: '600px', margin: '2rem auto', textAlign: 'center' }}>
+        <div style={{ maxWidth: '640px', margin: '2rem auto', textAlign: 'center' }}>
           <EmptyState
             icon={<Sparkles size={28} />}
             title="Semantic Vector Search Workbench"
             description="Inspect raw similarity matches, vector scores, and chunk boundaries directly from Qdrant without LLM answer generation."
           />
-          <div style={{ marginTop: '1rem', textAlign: 'left' }}>
-            <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-              Example Queries
+          <div style={{ marginTop: '1.25rem', textAlign: 'left' }}>
+            <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              Example Vector Queries
             </span>
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginTop: '0.5rem' }}>
               {sampleSearchQueries.map((sample, idx) => (
@@ -218,12 +220,21 @@ export const VectorExplorer: React.FC = () => {
                     setQuery(sample);
                   }}
                   style={{
-                    fontSize: '12px',
+                    fontSize: '11.5px',
                     padding: '4px 10px',
                     borderRadius: 'var(--radius-full)',
                     backgroundColor: 'var(--bg-card)',
                     border: '1px solid var(--border-subtle)',
                     color: 'var(--text-secondary)',
+                    transition: 'all var(--transition-fast)',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = 'var(--primary)';
+                    e.currentTarget.style.color = 'var(--text-primary)';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = 'var(--border-subtle)';
+                    e.currentTarget.style.color = 'var(--text-secondary)';
                   }}
                 >
                   "{sample}"
@@ -236,3 +247,5 @@ export const VectorExplorer: React.FC = () => {
     </div>
   );
 };
+
+export default VectorExplorer;

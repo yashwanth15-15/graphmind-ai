@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Sparkles, Trash2, AlertCircle, FileText } from 'lucide-react';
+import { Sparkles, Trash2, AlertCircle, FileText, ArrowRight } from 'lucide-react';
 import type { ChatMessage as ChatMessageType } from '../../types/api';
 import { sendUnifiedQuery } from '../../api/client';
 import { useApp } from '../../context/AppContext';
@@ -8,7 +8,15 @@ import { ChatInput } from './ChatInput';
 import { Button } from '../common/Button';
 
 export const ChatContainer: React.FC = () => {
-  const { selectedDocId, selectedDocName, documents, setActiveTab } = useApp();
+  const {
+    selectedDocId,
+    selectedDocName,
+    documents,
+    setActiveTab,
+    setActiveSources,
+    setActiveCitationIndex,
+  } = useApp();
+
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -41,18 +49,23 @@ export const ChatContainer: React.FC = () => {
         content: response.answer,
         timestamp: new Date(),
         routeDecision: response.route_decision,
-        sources: response.sources,
+        sources: response.sources || [],
       };
       setMessages((prev) => [...prev, assistantMsg]);
+      // Sync evidence panel
+      setActiveSources(response.sources || []);
+      setActiveCitationIndex(null);
     } catch (err: any) {
       const errorMsg: ChatMessageType = {
         id: `error_${Date.now()}`,
         role: 'assistant',
-        content: err.detail || err.message || 'An error occurred while processing your request.',
+        content: err.detail || err.message || 'An error occurred while processing your request. Please ensure local AI services are active.',
         timestamp: new Date(),
         isError: true,
       };
       setMessages((prev) => [...prev, errorMsg]);
+      setActiveSources([]);
+      setActiveCitationIndex(null);
     } finally {
       setLoading(false);
     }
@@ -60,18 +73,20 @@ export const ChatContainer: React.FC = () => {
 
   const handleClearHistory = () => {
     setMessages([]);
+    setActiveSources([]);
+    setActiveCitationIndex(null);
   };
 
   const samplePrompts = [
-    'What is GraphMind AI and what are its core capabilities?',
-    'Summarize the key takeaways from the uploaded documents.',
-    'How are passwords and user credentials secured in the system?',
-    'Which graph and relational databases are used?',
+    'Summarize the uploaded documents',
+    'Find the key technical decisions',
+    'Compare information across documents',
+    'What evidence supports this conclusion?',
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: 'var(--bg-app)' }}>
-      {/* Top action bar */}
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', backgroundColor: 'var(--bg-app)', minWidth: 0 }}>
+      {/* Top Action / History Bar */}
       <div
         style={{
           padding: '0.6rem 1.5rem',
@@ -79,27 +94,29 @@ export const ChatContainer: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          fontSize: '12px',
+          fontSize: '11.5px',
           color: 'var(--text-muted)',
+          flexShrink: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.12)',
         }}
       >
         <span>
-          {messages.length} message{messages.length === 1 ? '' : 's'} in history
+          {messages.length} research exchange{messages.length === 1 ? '' : 's'}
         </span>
         {messages.length > 0 && (
-          <Button variant="ghost" size="sm" onClick={handleClearHistory} icon={<Trash2 size={13} />}>
-            Clear Chat
+          <Button variant="ghost" size="sm" onClick={handleClearHistory} icon={<Trash2 size={12} />} style={{ fontSize: '11px', padding: '2px 8px' }}>
+            Clear Session
           </Button>
         )}
       </div>
 
       {/* Message List */}
-      <div style={{ flex: 1, overflowY: 'auto' }}>
+      <div style={{ flex: 1, overflowY: 'auto', minHeight: 0 }}>
         {messages.length === 0 ? (
           <div
             style={{
               padding: '3rem 1.5rem',
-              maxWidth: '640px',
+              maxWidth: '680px',
               margin: '0 auto',
               textAlign: 'center',
               display: 'flex',
@@ -107,6 +124,7 @@ export const ChatContainer: React.FC = () => {
               alignItems: 'center',
             }}
           >
+            {/* Identity Badge Icon */}
             <div
               style={{
                 width: '56px',
@@ -121,25 +139,26 @@ export const ChatContainer: React.FC = () => {
                 marginBottom: '1.25rem',
               }}
             >
-              <Sparkles size={28} />
+              <Sparkles size={26} />
             </div>
 
-            <h3 style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
-              Explore GraphMind Knowledge
+            <h3 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.4rem', letterSpacing: '-0.02em' }}>
+              GraphMind Intelligence
             </h3>
-            <p style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '2rem' }}>
-              Ask questions across your indexed knowledge base. GraphMind automatically routes general questions to
-              direct AI and queries Qdrant for grounded document evidence.
+            <p style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '2rem' }}>
+              Ask anything across your knowledge base. Queries are automatically routed between direct AI synthesis
+              and Qdrant vector retrieval for grounded evidence.
             </p>
 
+            {/* Ingestion notice if library is empty */}
             {documents.length === 0 && (
               <div
                 style={{
-                  backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                  backgroundColor: 'rgba(245, 158, 11, 0.08)',
                   border: '1px solid rgba(245, 158, 11, 0.25)',
                   borderRadius: 'var(--radius-md)',
-                  padding: '1rem',
-                  marginBottom: '1.5rem',
+                  padding: '1rem 1.25rem',
+                  marginBottom: '1.75rem',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '0.75rem',
@@ -147,21 +166,32 @@ export const ChatContainer: React.FC = () => {
                   width: '100%',
                 }}
               >
-                <AlertCircle size={20} style={{ color: 'var(--accent-amber)', flexShrink: 0 }} />
-                <div style={{ flex: 1, fontSize: '0.85rem', color: '#fde68a' }}>
-                  No documents indexed yet. Upload a PDF, PPTX, or TXT file to enable grounded RAG answering.
+                <AlertCircle size={18} style={{ color: 'var(--accent-amber)', flexShrink: 0 }} />
+                <div style={{ flex: 1, fontSize: '0.84rem', color: '#fde68a' }}>
+                  No indexed documents found. Upload PDF, PPTX, or TXT documents in the Library to enable grounded RAG answering.
                 </div>
-                <Button variant="primary" size="sm" onClick={() => setActiveTab('documents')} icon={<FileText size={14} />}>
-                  Upload
+                <Button variant="primary" size="sm" onClick={() => setActiveTab('library')} icon={<FileText size={13} />}>
+                  Open Library
                 </Button>
               </div>
             )}
 
+            {/* Suggested Research Prompts */}
             <div style={{ width: '100%', textAlign: 'left' }}>
-              <span style={{ fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', display: 'block', marginBottom: '0.75rem' }}>
-                Suggested Prompts
+              <span
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  color: 'var(--text-muted)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.06em',
+                  display: 'block',
+                  marginBottom: '0.75rem',
+                }}
+              >
+                Suggested Research Inquiries
               </span>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.6rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '0.65rem' }}>
                 {samplePrompts.map((prompt, idx) => (
                   <button
                     key={idx}
@@ -175,18 +205,25 @@ export const ChatContainer: React.FC = () => {
                       fontSize: '0.85rem',
                       color: 'var(--text-secondary)',
                       lineHeight: 1.4,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.5rem',
                       transition: 'all var(--transition-fast)',
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.borderColor = 'var(--primary)';
                       e.currentTarget.style.color = 'var(--text-primary)';
+                      e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.borderColor = 'var(--border-subtle)';
                       e.currentTarget.style.color = 'var(--text-secondary)';
+                      e.currentTarget.style.backgroundColor = 'var(--bg-card)';
                     }}
                   >
-                    "{prompt}"
+                    <span>"{prompt}"</span>
+                    <ArrowRight size={13} style={{ color: 'var(--primary)', flexShrink: 0, opacity: 0.8 }} />
                   </button>
                 ))}
               </div>
@@ -196,34 +233,35 @@ export const ChatContainer: React.FC = () => {
           messages.map((msg) => <ChatMessage key={msg.id} message={msg} />)
         )}
 
-        {/* Loading / Thinking Indicator */}
+        {/* Loading Indicator */}
         {loading && (
           <div
             style={{
-              padding: '1.25rem 1.5rem',
+              padding: '1.25rem 1.75rem',
               display: 'flex',
               alignItems: 'center',
               gap: '1rem',
-              backgroundColor: 'rgba(255, 255, 255, 0.03)',
+              backgroundColor: 'rgba(255, 255, 255, 0.025)',
               borderBottom: '1px solid var(--border-subtle)',
             }}
           >
             <div
               style={{
-                width: '32px',
-                height: '32px',
+                width: '34px',
+                height: '34px',
                 borderRadius: 'var(--radius-md)',
                 backgroundColor: 'var(--primary)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 color: '#fff',
+                boxShadow: 'var(--shadow-glow)',
               }}
             >
               <Sparkles size={16} className="animate-spin" />
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              <span>Retrieving grounding context and synthesizing answer...</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
+              <span>Searching Qdrant vectors and synthesizing grounded answer with local Ollama...</span>
             </div>
           </div>
         )}

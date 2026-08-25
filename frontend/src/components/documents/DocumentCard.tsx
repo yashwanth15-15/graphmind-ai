@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileText, Trash2, Eye, MessageSquare } from 'lucide-react';
+import { FileText, Trash2, Eye, MessageSquare, Network } from 'lucide-react';
 import type { DocumentSummary } from '../../types/api';
 import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
@@ -12,12 +12,16 @@ export interface DocumentCardProps {
 }
 
 export const DocumentCard: React.FC<DocumentCardProps> = ({ document, onInspect, onDelete }) => {
-  const { selectedDocId, setSelectedDocId, setActiveTab } = useApp();
+  const { selectedDocId, setSelectedDocId, setActiveTab, navigateToGraphDoc } = useApp();
   const isScoped = selectedDocId === document.doc_id;
 
   const handleScopeChat = () => {
     setSelectedDocId(document.doc_id);
-    setActiveTab('chat');
+    setActiveTab('ask');
+  };
+
+  const handleViewInGraph = () => {
+    navigateToGraphDoc(document.doc_id);
   };
 
   const getFormatVariant = (type: string) => {
@@ -47,17 +51,29 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({ document, onInspect,
         boxShadow: isScoped ? 'var(--shadow-glow)' : 'var(--shadow-sm)',
         transition: 'all var(--transition-fast)',
       }}
+      onMouseEnter={(e) => {
+        if (!isScoped) {
+          e.currentTarget.style.borderColor = 'var(--border-medium)';
+          e.currentTarget.style.backgroundColor = 'var(--bg-card-hover)';
+        }
+      }}
+      onMouseLeave={(e) => {
+        if (!isScoped) {
+          e.currentTarget.style.borderColor = 'var(--border-subtle)';
+          e.currentTarget.style.backgroundColor = 'var(--bg-card)';
+        }
+      }}
     >
       <div>
         {/* Top line: icon + badge + delete button */}
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <div
               style={{
-                width: '36px',
-                height: '36px',
+                width: '38px',
+                height: '38px',
                 borderRadius: 'var(--radius-md)',
-                backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                backgroundColor: 'rgba(99, 102, 241, 0.12)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -79,63 +95,78 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({ document, onInspect,
               color: 'var(--text-muted)',
               padding: '6px',
               borderRadius: 'var(--radius-sm)',
+              transition: 'color var(--transition-fast)',
             }}
-            title="Delete document and purge vectors"
+            title="Delete document and purge vectors from Qdrant"
+            onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--accent-rose)')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
           >
-            <Trash2 size={16} style={{ color: 'var(--text-muted)' }} />
+            <Trash2 size={15} />
           </button>
         </div>
 
         {/* Filename & ID */}
         <h4
           style={{
-            fontSize: '1rem',
-            fontWeight: 600,
+            fontSize: '0.98rem',
+            fontWeight: 700,
             color: 'var(--text-primary)',
             marginBottom: '0.25rem',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
+            lineHeight: 1.3,
           }}
+          className="truncate"
           title={document.filename}
         >
           {document.filename}
         </h4>
-        <div style={{ fontSize: '11px', fontFamily: 'monospace', color: 'var(--text-muted)' }}>
+        <div style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }} className="truncate">
           ID: {document.doc_id}
         </div>
       </div>
 
       {/* Stats footer & Actions */}
       <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '0.75rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11.5px', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>
           <span>
-            <strong>{document.total_chunks}</strong> chunks
+            <strong style={{ color: 'var(--text-primary)' }}>{document.total_chunks}</strong> chunks
           </span>
           <span>
-            <strong>{document.page_count}</strong> pages/sections
+            <strong style={{ color: 'var(--text-primary)' }}>{document.page_count || 1}</strong> {document.page_count === 1 ? 'section/page' : 'sections/pages'}
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.4rem' }}>
           <Button
             variant="secondary"
             size="sm"
-            style={{ flex: 1 }}
             onClick={() => onInspect(document.doc_id)}
-            icon={<Eye size={13} />}
+            icon={<Eye size={12} />}
+            style={{ fontSize: '11px', padding: '4px 6px' }}
+            title="Inspect chunk splits and previews"
           >
             Inspect
           </Button>
+
           <Button
-            variant={isScoped ? 'primary' : 'ghost'}
+            variant="secondary"
             size="sm"
-            style={{ flex: 1 }}
-            onClick={handleScopeChat}
-            icon={<MessageSquare size={13} />}
-            title="Open Chat scoped to this document"
+            onClick={handleViewInGraph}
+            icon={<Network size={12} />}
+            style={{ fontSize: '11px', padding: '4px 6px' }}
+            title="View document node in Knowledge Graph"
           >
-            {isScoped ? 'In Scope' : 'Scope Chat'}
+            Graph
+          </Button>
+
+          <Button
+            variant={isScoped ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={handleScopeChat}
+            icon={<MessageSquare size={12} />}
+            style={{ fontSize: '11px', padding: '4px 6px' }}
+            title="Open Ask tab scoped to this document"
+          >
+            {isScoped ? 'In Scope' : 'Scope'}
           </Button>
         </div>
       </div>

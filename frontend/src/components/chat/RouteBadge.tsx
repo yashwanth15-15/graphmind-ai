@@ -11,15 +11,20 @@ export const RouteBadge: React.FC<RouteBadgeProps> = ({ decision }) => {
   if (!decision) return null;
 
   const isDocument = decision.route === 'DOCUMENT';
+  const confidencePercent = Math.round((decision.confidence ?? 1) * 100);
 
   return (
     <Badge
       variant={isDocument ? 'primary' : 'cyan'}
       size="sm"
-      icon={isDocument ? <BookOpen size={12} /> : <Zap size={12} />}
-      title={decision.reason ? `Route: ${decision.route} (${Math.round(decision.confidence * 100)}% confidence) - ${decision.reason}` : `Route: ${decision.route}`}
+      icon={isDocument ? <BookOpen size={11} /> : <Zap size={11} />}
+      title={
+        decision.reason
+          ? `Routing: ${isDocument ? 'Document RAG' : 'Direct Answer'} (${confidencePercent}% confidence) — ${decision.reason}`
+          : `Routing: ${decision.route}`
+      }
     >
-      {isDocument ? 'Grounded RAG' : 'Direct AI'}
+      {isDocument ? `Grounded RAG (${confidencePercent}%)` : `Direct Answer (${confidencePercent}%)`}
     </Badge>
   );
 };

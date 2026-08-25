@@ -2,65 +2,78 @@ import React from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
-import { ChatContainer } from './components/chat/ChatContainer';
-import { DocumentList } from './components/documents/DocumentList';
+import { SettingsModal } from './components/layout/SettingsModal';
+import { AskWorkspace } from './components/ask/AskWorkspace';
+import { LibraryWorkspace } from './components/library/LibraryWorkspace';
+import { GraphWorkspace } from './components/graph/GraphWorkspace';
+import { QuizzesWorkspace } from './components/quizzes/QuizzesWorkspace';
 import { VectorExplorer } from './components/search/VectorExplorer';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from './components/common/Button';
 
 const MainContent: React.FC = () => {
-  const { activeTab, backendStatus, checkBackendHealth } = useApp();
+  const { activeTab, backendStatus, checkBackendHealth, isSettingsOpen, setIsSettingsOpen } = useApp();
 
   return (
-    <div style={{ display: 'flex', height: '100vh', width: '100vw', overflow: 'hidden' }}>
+    <div style={{ display: 'flex', height: '100vh', width: '100vw', overflow: 'hidden', backgroundColor: 'var(--bg-app)' }}>
       {/* Navigation Sidebar */}
       <Sidebar />
 
-      {/* Main Workspace Area */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0 }}>
+      {/* Main Workspace Column */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100%', minWidth: 0, overflow: 'hidden' }}>
         {/* Offline Alert Banner */}
         {backendStatus === 'offline' && (
           <div
+            role="alert"
             style={{
               backgroundColor: 'var(--accent-rose)',
               color: '#ffffff',
-              padding: '0.5rem 1.5rem',
+              padding: '0.45rem 1.25rem',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               fontSize: '12px',
               fontWeight: 500,
-              zIndex: 100,
+              flexShrink: 0,
+              zIndex: 50,
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <AlertCircle size={15} />
               <span>
-                Backend disconnected. Make sure the GraphMind FastAPI server is running on <code>http://127.0.0.1:8000</code>.
+                GraphMind backend disconnected — Ensure FastAPI server is running on{' '}
+                <code style={{ backgroundColor: 'rgba(0,0,0,0.25)', padding: '1px 6px', borderRadius: '3px', fontFamily: 'var(--font-mono)' }}>
+                  http://127.0.0.1:8000
+                </code>
               </span>
             </div>
             <Button
               variant="ghost"
               size="sm"
-              style={{ color: '#fff', padding: '2px 8px', fontSize: '11px', border: '1px solid rgba(255,255,255,0.4)' }}
+              style={{ color: '#fff', padding: '2px 8px', fontSize: '11px', border: '1px solid rgba(255,255,255,0.35)' }}
               onClick={checkBackendHealth}
-              icon={<RefreshCw size={12} />}
+              icon={<RefreshCw size={11} />}
             >
               Retry Connection
             </Button>
           </div>
         )}
 
-        {/* Global Header */}
+        {/* Page Header */}
         <Header />
 
-        {/* Dynamic View Body */}
-        <main style={{ flex: 1, overflow: 'hidden', position: 'relative' }}>
-          {activeTab === 'chat' && <ChatContainer />}
-          {activeTab === 'documents' && <DocumentList />}
-          {activeTab === 'search' && <VectorExplorer />}
+        {/* Active Workspace */}
+        <main style={{ flex: 1, overflow: 'hidden', position: 'relative', display: 'flex' }}>
+          {activeTab === 'ask'      && <AskWorkspace />}
+          {activeTab === 'library'  && <LibraryWorkspace />}
+          {activeTab === 'graph'    && <GraphWorkspace />}
+          {activeTab === 'quizzes'  && <QuizzesWorkspace />}
+          {activeTab === 'tools'    && <VectorExplorer />}
         </main>
       </div>
+
+      {/* Global Settings & Diagnostics Modal */}
+      <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
     </div>
   );
 };

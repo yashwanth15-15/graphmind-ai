@@ -1,33 +1,66 @@
+/* oxlint-disable react/only-export-components */
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { getHealth, getDocuments } from '../api/client';
-import type { DocumentSummary } from '../types/api';
+import type { DocumentSummary, RAGSource } from '../types/api';
 
-export type TabType = 'chat' | 'documents' | 'search';
+export type TabType = 'ask' | 'library' | 'graph' | 'quizzes' | 'tools';
 export type BackendStatus = 'online' | 'offline' | 'checking';
 
-interface AppContextType {
+export interface AppContextType {
+  // Navigation
   activeTab: TabType;
   setActiveTab: (tab: TabType) => void;
+  mobileMenuOpen: boolean;
+  setMobileMenuOpen: (open: boolean) => void;
+
+  // Settings Modal
+  isSettingsOpen: boolean;
+  setIsSettingsOpen: (open: boolean) => void;
+
+  // Backend health
   backendStatus: BackendStatus;
   checkBackendHealth: () => Promise<void>;
+
+  // Documents
   documents: DocumentSummary[];
   loadingDocuments: boolean;
   documentsError: string | null;
   refreshDocuments: () => Promise<void>;
+
+  // Document scope
   selectedDocId: string | null;
   setSelectedDocId: (docId: string | null) => void;
   selectedDocName: string;
+
+  // Evidence panel — active citation for ask tab
+  activeSources: RAGSource[];
+  setActiveSources: (sources: RAGSource[]) => void;
+  activeCitationIndex: number | null;
+  setActiveCitationIndex: (index: number | null) => void;
+
+  // Graph navigation helper
+  navigateToGraphDoc: (docId: string) => void;
+  graphFocusDocId: string | null;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [activeTab, setActiveTab] = useState<TabType>('chat');
+  const [activeTab, setActiveTab] = useState<TabType>('ask');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
   const [backendStatus, setBackendStatus] = useState<BackendStatus>('checking');
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [loadingDocuments, setLoadingDocuments] = useState<boolean>(false);
   const [documentsError, setDocumentsError] = useState<string | null>(null);
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
+
+  // Evidence panel state
+  const [activeSources, setActiveSources] = useState<RAGSource[]>([]);
+  const [activeCitationIndex, setActiveCitationIndex] = useState<number | null>(null);
+
+  // Graph navigation
+  const [graphFocusDocId, setGraphFocusDocId] = useState<string | null>(null);
 
   const checkBackendHealth = useCallback(async () => {
     try {
@@ -51,25 +84,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, []);
 
-  // Initial health check and document fetch
+  const navigateToGraphDoc = useCallback((docId: string) => {
+    setGraphFocusDocId(docId);
+    setActiveTab('graph');
+  }, []);
+
+  // Initial boot
   useEffect(() => {
     checkBackendHealth();
     refreshDocuments();
-
     const interval = setInterval(checkBackendHealth, 15000);
     return () => clearInterval(interval);
   }, [checkBackendHealth, refreshDocuments]);
 
-  // Derived selected document name
+  // Clear citation highlight on tab change
+  useEffect(() => {
+    setActiveCitationIndex(null);
+    setMobileMenuOpen(false);
+  }, [activeTab]);
+
   const selectedDocName = selectedDocId
     ? documents.find((d) => d.doc_id === selectedDocId)?.filename || selectedDocId
-    : 'All Indexed Documents';
+    : 'All Documents';
 
   return (
     <AppContext.Provider
       value={{
         activeTab,
         setActiveTab,
+        mobileMenuOpen,
+        setMobileMenuOpen,
+        isSettingsOpen,
+        setIsSettingsOpen,
         backendStatus,
         checkBackendHealth,
         documents,
@@ -79,6 +125,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         selectedDocId,
         setSelectedDocId,
         selectedDocName,
+        activeSources,
+        setActiveSources,
+        activeCitationIndex,
+        setActiveCitationIndex,
+        navigateToGraphDoc,
+        graphFocusDocId,
       }}
     >
       {children}

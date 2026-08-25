@@ -10,7 +10,7 @@ export interface ChatInputProps {
 export const ChatInput: React.FC<ChatInputProps> = ({ onSendMessage, loading }) => {
   const [input, setInput] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const { selectedDocId, selectedDocName } = useApp();
+  const { selectedDocId, selectedDocName, setSelectedDocId } = useApp();
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -37,7 +37,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSendMessage, loading }) 
   return (
     <div
       style={{
-        padding: '1rem 1.5rem',
+        padding: '0.85rem 1.5rem 1.15rem',
         backgroundColor: 'var(--bg-app)',
         borderTop: '1px solid var(--border-subtle)',
       }}
@@ -45,7 +45,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSendMessage, loading }) 
       <div
         style={{
           position: 'relative',
-          backgroundColor: 'var(--bg-input)',
+          backgroundColor: 'var(--bg-surface)',
           border: '1px solid var(--border-medium)',
           borderRadius: 'var(--radius-lg)',
           padding: '0.75rem 1rem',
@@ -53,6 +53,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSendMessage, loading }) 
           display: 'flex',
           flexDirection: 'column',
           gap: '0.5rem',
+          transition: 'border-color var(--transition-fast)',
         }}
       >
         <textarea
@@ -60,7 +61,7 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSendMessage, loading }) 
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Ask a question or enter a command (e.g. 'What are the key findings in quarterly_report.pdf?')..."
+          placeholder="Ask a question or enter a research query across indexed knowledge (Shift+Enter for newline)..."
           disabled={loading}
           rows={1}
           style={{
@@ -69,26 +70,40 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSendMessage, loading }) 
             border: 'none',
             outline: 'none',
             color: 'var(--text-primary)',
-            fontSize: '0.95rem',
+            fontSize: '0.92rem',
             lineHeight: 1.5,
             resize: 'none',
             padding: 0,
+            minHeight: '24px',
           }}
         />
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.25rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '0.35rem', borderTop: '1px solid rgba(255, 255, 255, 0.05)' }}>
+          {/* Target Scope Pill */}
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
             <Layers size={12} style={{ color: selectedDocId ? 'var(--primary)' : 'var(--text-muted)' }} />
-            <span>Target:</span>
+            <span>Target Scope:</span>
             <span style={{ fontWeight: 600, color: selectedDocId ? '#a5b4fc' : 'var(--text-secondary)' }}>
               {selectedDocName}
             </span>
+            {selectedDocId && (
+              <button
+                type="button"
+                onClick={() => setSelectedDocId(null)}
+                style={{ color: 'var(--text-muted)', fontSize: '11px', padding: '0 3px' }}
+                title="Reset to All Documents"
+              >
+                (reset)
+              </button>
+            )}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-              <kbd style={{ padding: '2px 4px', borderRadius: '4px', backgroundColor: 'rgba(255,255,255,0.06)' }}>Enter</kbd> to send
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '3px' }}>
+              <kbd style={{ padding: '1px 5px', borderRadius: '3px', backgroundColor: 'rgba(255,255,255,0.08)', fontFamily: 'var(--font-mono)' }}>Enter</kbd>
+              <span>to send</span>
             </span>
+
             <button
               onClick={handleSend}
               disabled={!input.trim() || loading}
@@ -102,11 +117,12 @@ export const ChatInput: React.FC<ChatInputProps> = ({ onSendMessage, loading }) 
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: input.trim() && !loading ? 'pointer' : 'not-allowed',
+                boxShadow: input.trim() && !loading ? 'var(--shadow-glow)' : 'none',
                 transition: 'all var(--transition-fast)',
               }}
-              title="Send message"
+              title="Submit query"
             >
-              <ArrowUp size={18} />
+              <ArrowUp size={17} />
             </button>
           </div>
         </div>

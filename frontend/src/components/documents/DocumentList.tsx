@@ -48,11 +48,12 @@ export const DocumentList: React.FC = () => {
   const filteredDocuments = documents.filter(
     (doc) =>
       doc.filename.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      doc.doc_id.toLowerCase().includes(searchTerm.toLowerCase())
+      doc.doc_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      doc.document_type.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
-    <div style={{ padding: '1.5rem 2rem', overflowY: 'auto', height: '100%', backgroundColor: 'var(--bg-app)' }}>
+    <div style={{ padding: '1.75rem 2rem', overflowY: 'auto', height: '100%', backgroundColor: 'var(--bg-app)' }}>
       {/* Upload Zone */}
       <UploadDropzone />
 
@@ -68,25 +69,27 @@ export const DocumentList: React.FC = () => {
         }}
       >
         <div>
-          <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+          <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
             Indexed Knowledge Documents
           </h3>
-          <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '2px' }}>
             {documents.length} document{documents.length === 1 ? '' : 's'} indexed in Qdrant collection
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          {/* Search filter input */}
           <div style={{ position: 'relative', width: '220px' }}>
             <input
               type="text"
-              placeholder="Search documents..."
+              placeholder="Search library..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               style={{
                 width: '100%',
                 paddingLeft: '2rem',
-                fontSize: '0.85rem',
+                fontSize: '0.84rem',
+                height: '36px',
               }}
             />
             <Search size={14} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
@@ -97,9 +100,9 @@ export const DocumentList: React.FC = () => {
             size="sm"
             onClick={refreshDocuments}
             loading={loadingDocuments}
-            icon={<RefreshCw size={14} />}
+            icon={<RefreshCw size={13} />}
           >
-            Refresh
+            Sync
           </Button>
         </div>
       </div>
@@ -107,14 +110,14 @@ export const DocumentList: React.FC = () => {
       {documentsError && <ErrorBanner message={documentsError} onRetry={refreshDocuments} />}
 
       {loadingDocuments && documents.length === 0 && (
-        <LoadingState message="Loading indexed documents from Qdrant..." />
+        <LoadingState message="Loading indexed documents from Qdrant vector storage..." />
       )}
 
       {!loadingDocuments && documents.length === 0 && (
         <EmptyState
-          icon={<FolderPlus size={28} />}
+          icon={<FolderPlus size={30} />}
           title="No documents indexed yet"
-          description="Drag and drop your knowledge base files above to extract text, compute embeddings, and populate Qdrant vector storage."
+          description="Drag and drop your research papers, presentations, or text files above to extract text, compute embeddings, and populate Qdrant vector storage."
         />
       )}
 
@@ -123,9 +126,9 @@ export const DocumentList: React.FC = () => {
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-            gap: '1.25rem',
-            paddingBottom: '2rem',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',
+            gap: '1.15rem',
+            paddingBottom: '2.5rem',
           }}
         >
           {filteredDocuments.map((doc) => (
@@ -139,15 +142,16 @@ export const DocumentList: React.FC = () => {
         </div>
       )}
 
-      {/* Modals */}
+      {/* Chunk Inspector Modal */}
       <DocInspector docId={inspectDocId} onClose={() => setInspectDocId(null)} />
 
+      {/* Delete Confirmation Dialog */}
       <ConfirmDialog
         isOpen={!!deleteDocId}
         onClose={() => setDeleteDocId(null)}
         onConfirm={handleDeleteConfirm}
         title="Delete Document"
-        message={`Are you sure you want to delete "${docToDelete?.filename || deleteDocId}"? All ${docToDelete?.total_chunks || 'associated'} vector embeddings will be permanently purged from Qdrant and mapped cache entries will be invalidated.`}
+        message={`Are you sure you want to delete "${docToDelete?.filename || deleteDocId}"? All ${docToDelete?.total_chunks || 'associated'} vector embeddings will be permanently purged from Qdrant.`}
         confirmText="Delete Document"
         loading={deleting}
       />

@@ -1,96 +1,165 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
-import { Layers, RefreshCw } from 'lucide-react';
+import { Layers, RefreshCw, Menu, X } from 'lucide-react';
 import { Button } from '../common/Button';
 
 export const Header: React.FC = () => {
-  const { activeTab, selectedDocId, selectedDocName, setSelectedDocId, refreshDocuments, loadingDocuments } =
-    useApp();
+  const {
+    activeTab,
+    selectedDocId,
+    selectedDocName,
+    setSelectedDocId,
+    refreshDocuments,
+    loadingDocuments,
+    mobileMenuOpen,
+    setMobileMenuOpen,
+  } = useApp();
 
   const getTitle = () => {
     switch (activeTab) {
-      case 'chat':
-        return 'Grounded Knowledge Chat';
-      case 'documents':
-        return 'Document Base & Ingestion';
-      case 'search':
-        return 'Vector Similarity Explorer';
+      case 'ask':
+        return 'Ask GraphMind Intelligence';
+      case 'library':
+        return 'Knowledge Library & Ingestion';
+      case 'graph':
+        return 'Knowledge Graph Explorer';
+      case 'quizzes':
+        return 'Knowledge Quizzes & Active Recall';
+      case 'tools':
+        return 'Vector Similarity Workbench';
+      default:
+        return 'GraphMind AI';
     }
   };
 
   const getSubtitle = () => {
     switch (activeTab) {
-      case 'chat':
-        return 'Ask questions with automated query routing and grounded source citations';
-      case 'documents':
-        return 'Upload, inspect chunk splits, compute embeddings, and manage Qdrant vectors';
-      case 'search':
-        return 'Direct semantic search inspection and chunk relevance debugging';
+      case 'ask':
+        return 'Synthesize grounded answers with verified citations and automated query routing';
+      case 'library':
+        return 'Manage document lifecycle, inspect vector chunks, and index knowledge into Qdrant';
+      case 'graph':
+        return 'Explore structural document-to-chunk graph relationships and point metadata';
+      case 'quizzes':
+        return 'Automated question generation and spaced recall exercises (Coming Soon)';
+      case 'tools':
+        return 'Developer workbench for raw Qdrant semantic search and cosine similarity analysis';
+      default:
+        return 'Evidence-First AI Knowledge Workspace';
     }
   };
 
   return (
     <header
       style={{
-        padding: '1rem 1.75rem',
+        padding: '0.85rem 1.5rem',
         borderBottom: '1px solid var(--border-subtle)',
         backgroundColor: 'var(--bg-app)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
         flexShrink: 0,
+        gap: '1rem',
+        zIndex: 20,
       }}
     >
-      <div>
-        <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-          {getTitle()}
-        </h2>
-        <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>{getSubtitle()}</p>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+        {/* Mobile Hamburger Toggle */}
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          style={{
+            display: 'none',
+            color: 'var(--text-secondary)',
+            padding: '6px',
+            borderRadius: 'var(--radius-sm)',
+            backgroundColor: 'var(--bg-card)',
+            border: '1px solid var(--border-subtle)',
+          }}
+          className="mobile-menu-btn"
+          aria-label="Toggle navigation menu"
+        >
+          {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
+
+        <div style={{ minWidth: 0 }}>
+          <h2
+            style={{
+              fontSize: '1.15rem',
+              fontWeight: 700,
+              color: 'var(--text-primary)',
+              letterSpacing: '-0.01em',
+              lineHeight: 1.3,
+            }}
+            className="truncate"
+          >
+            {getTitle()}
+          </h2>
+          <p
+            style={{
+              fontSize: '0.8rem',
+              color: 'var(--text-muted)',
+              lineHeight: 1.3,
+              marginTop: '1px',
+            }}
+            className="truncate"
+          >
+            {getSubtitle()}
+          </p>
+        </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-        {/* Active Scope Badge */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
+        {/* Active Scope Pill */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
-            backgroundColor: 'var(--bg-card)',
+            backgroundColor: 'var(--bg-surface)',
             padding: '4px 10px',
             borderRadius: 'var(--radius-full)',
-            border: '1px solid var(--border-subtle)',
-            fontSize: '12px',
+            border: selectedDocId ? '1px solid rgba(99, 102, 241, 0.4)' : '1px solid var(--border-subtle)',
+            fontSize: '11.5px',
           }}
         >
           <Layers size={13} style={{ color: selectedDocId ? 'var(--primary)' : 'var(--text-muted)' }} />
-          <span style={{ color: 'var(--text-muted)' }}>Scope:</span>
-          <span style={{ fontWeight: 600, color: selectedDocId ? '#a5b4fc' : 'var(--text-secondary)' }}>
+          <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>Scope:</span>
+          <span
+            style={{
+              fontWeight: 600,
+              color: selectedDocId ? '#a5b4fc' : 'var(--text-secondary)',
+              maxWidth: '140px',
+            }}
+            className="truncate"
+            title={selectedDocName}
+          >
             {selectedDocName}
           </span>
           {selectedDocId && (
             <button
               onClick={() => setSelectedDocId(null)}
               style={{
-                marginLeft: '4px',
+                marginLeft: '2px',
                 color: 'var(--text-muted)',
-                fontSize: '11px',
+                fontSize: '12px',
                 padding: '0 2px',
+                lineHeight: 1,
               }}
-              title="Clear document scope (search all documents)"
+              title="Clear document scope filter (search all documents)"
             >
               ×
             </button>
           )}
         </div>
 
-        {/* Quick Refresh Button */}
+        {/* Quick Refresh Sync Button */}
         <Button
           variant="secondary"
           size="sm"
           onClick={refreshDocuments}
           loading={loadingDocuments}
-          icon={<RefreshCw size={14} />}
-          title="Refresh indexed documents"
+          icon={<RefreshCw size={13} />}
+          title="Refresh indexed document inventory from Qdrant"
         >
           Sync
         </Button>
