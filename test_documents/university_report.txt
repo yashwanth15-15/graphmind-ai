@@ -1,0 +1,5 @@
+Nagarjuna Institute introduced a Data Science program in 2022.
+The program has 60 seats.
+Students study Python, statistics, machine learning, and databases.
+The program includes a six-month industry internship.
+The department has 12 faculty members.

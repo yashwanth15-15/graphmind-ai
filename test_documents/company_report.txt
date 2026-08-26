@@ -1,0 +1,5 @@
+Acme Robotics was founded in 2018 in Bengaluru.
+The company develops warehouse robots.
+Its flagship product is RoboLift, released in 2024.
+Acme Robotics has 120 employees.
+Its main customers are logistics companies.

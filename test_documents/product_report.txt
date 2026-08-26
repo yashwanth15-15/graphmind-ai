@@ -1,0 +1,5 @@
+RoboLift is an autonomous warehouse robot designed to move heavy packages.
+It can carry up to 500 kilograms.
+RoboLift uses lidar sensors and cameras for navigation.
+The robot has a battery life of 10 hours.
+The standard warranty is 2 years.
