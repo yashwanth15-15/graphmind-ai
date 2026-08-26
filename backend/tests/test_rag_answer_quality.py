@@ -44,7 +44,7 @@ def test_rag_prompt_instructions_grounding(mock_embedding_service, mock_retrieva
     called_system_prompt = mock_llm_service.generate.call_args[1]["system_prompt"]
     assert "Answer the question directly and factually in 1-2 clear, complete sentences" in called_system_prompt
     assert "Do NOT include conversational filler, meta-commentary" in called_system_prompt
-    assert "I cannot find the answer to this question in the uploaded documents." in called_system_prompt
+    assert "cannot be found in the uploaded documents" in called_system_prompt
     
     called_user_prompt = mock_llm_service.generate.call_args[1]["user_prompt"]
     assert "Answer:" in called_user_prompt

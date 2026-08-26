@@ -19,6 +19,16 @@ def test_health_endpoint_liveness():
     assert len(response.headers["X-Request-ID"]) > 0
 
 
+def test_health_readiness_endpoint():
+    response = client.get("/health/ready")
+    assert response.status_code == 200
+    data = response.json()
+    assert "status" in data
+    assert "services" in data
+    assert data["services"]["api"] == "online"
+    assert "X-Request-ID" in response.headers
+
+
 # ---------------------------------------------------------
 # 2. Unified Query (/api/v1/query) Error & Boundary Tests
 # ---------------------------------------------------------

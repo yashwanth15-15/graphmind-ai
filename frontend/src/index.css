@@ -320,19 +320,168 @@ a {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   Responsive Helpers
+   Responsive Architecture & Breakpoints
 ═══════════════════════════════════════════════════════════ */
-@media (max-width: 900px) {
+
+/* Desktop Layout (>= 1100px) */
+@media (min-width: 1100px) {
+  .app-sidebar {
+    position: relative !important;
+    width: var(--sidebar-width) !important;
+    flex-shrink: 0 !important;
+    height: 100% !important;
+    transform: none !important;
+    visibility: visible !important;
+  }
   .mobile-menu-btn {
-    display: inline-flex !important;
+    display: none !important;
+  }
+  .mobile-backdrop {
+    display: none !important;
+  }
+  .ask-evidence-panel {
+    position: relative !important;
+    width: var(--evidence-panel-width) !important;
+    flex-shrink: 0 !important;
+    height: 100% !important;
+    transform: none !important;
+    visibility: visible !important;
+  }
+  .ask-evidence-backdrop {
+    display: none !important;
+  }
+  .graph-inspector-panel {
+    position: relative !important;
+    width: var(--evidence-panel-width) !important;
+    flex-shrink: 0 !important;
+    height: 100% !important;
+    transform: none !important;
+    visibility: visible !important;
+  }
+  .graph-inspector-backdrop {
+    display: none !important;
   }
 }
 
-@media (max-width: 768px) {
-  aside {
-    transform: translateX(-100%);
+/* Tablet & Mobile Off-Canvas Drawer Layout (< 1100px) */
+@media (max-width: 1099px) {
+  .mobile-menu-btn {
+    display: inline-flex !important;
   }
-  aside[style*="fixed"] {
-    transform: translateX(0);
+  .app-sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    width: 280px !important;
+    max-width: 85vw !important;
+    height: 100% !important;
+    z-index: 100 !important;
+    transform: translateX(-100%) !important;
+    visibility: hidden !important;
+    transition: transform var(--transition-normal), visibility var(--transition-normal) !important;
+    box-shadow: none !important;
+  }
+  .app-sidebar.open {
+    transform: translateX(0) !important;
+    visibility: visible !important;
+    box-shadow: var(--shadow-lg) !important;
+  }
+  .mobile-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(4px);
+    z-index: 99;
+    animation: fadeInFast 0.15s forwards;
+  }
+  .ask-evidence-panel {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    right: 0 !important;
+    width: 380px !important;
+    max-width: 90vw !important;
+    height: 100% !important;
+    z-index: 85 !important;
+    box-shadow: var(--shadow-lg) !important;
+    border-left: 1px solid var(--border-medium) !important;
+    background-color: var(--bg-sidebar) !important;
+  }
+  .ask-evidence-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(3px);
+    z-index: 84;
+    animation: fadeInFast 0.15s forwards;
+  }
+  .graph-inspector-panel {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    right: 0 !important;
+    width: 380px !important;
+    max-width: 90vw !important;
+    height: 100% !important;
+    z-index: 85 !important;
+    box-shadow: var(--shadow-lg) !important;
+    border-left: 1px solid var(--border-medium) !important;
+    background-color: var(--bg-sidebar) !important;
+  }
+  .graph-inspector-backdrop {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(3px);
+    z-index: 84;
+    animation: fadeInFast 0.15s forwards;
+  }
+}
+
+/* Mobile Small Devices (<= 768px) */
+@media (max-width: 768px) {
+  .header-container {
+    padding: 0.65rem 1rem !important;
+  }
+  .header-subtitle {
+    display: none !important;
+  }
+  .ask-sub-header {
+    padding: 0.6rem 1rem !important;
+  }
+  .chat-msg-container {
+    padding: 1rem 1rem !important;
+    gap: 0.75rem !important;
+  }
+  .chat-input-container {
+    padding: 0.65rem 1rem 0.85rem !important;
+  }
+  .chat-input-shortcut {
+    display: none !important;
+  }
+  .workspace-padding {
+    padding: 1rem 1rem !important;
+  }
+  .doc-grid-responsive {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) !important;
+  }
+}
+
+/* Mobile Extra Small Devices (<= 600px) */
+@media (max-width: 600px) {
+  .doc-grid-responsive {
+    grid-template-columns: 1fr !important;
+  }
+  .vector-filter-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 0.75rem !important;
+  }
+  .header-scope-text {
+    max-width: 80px !important;
+  }
+  .modal-dialog-body {
+    padding: 1rem !important;
   }
 }

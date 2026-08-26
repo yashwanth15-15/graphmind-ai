@@ -45,7 +45,7 @@ export const VectorExplorer: React.FC = () => {
   ];
 
   return (
-    <div style={{ padding: '1.75rem 2rem', overflowY: 'auto', height: '100%', backgroundColor: 'var(--bg-app)' }}>
+    <div className="workspace-padding" style={{ padding: '1.75rem 2rem', overflowY: 'auto', height: '100%', backgroundColor: 'var(--bg-app)' }}>
       {/* Search Header & Controls */}
       <form onSubmit={handleSearch} style={{ marginBottom: '1.5rem' }}>
         <div
@@ -61,8 +61,8 @@ export const VectorExplorer: React.FC = () => {
           }}
         >
           {/* Main search bar */}
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
-            <div style={{ position: 'relative', flex: 1 }}>
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative', flex: '1 1 200px' }}>
               <input
                 type="text"
                 value={query}
@@ -94,6 +94,7 @@ export const VectorExplorer: React.FC = () => {
               loading={loading}
               disabled={!query.trim()}
               icon={<Search size={15} />}
+              style={{ flexShrink: 0 }}
             >
               Search
             </Button>
@@ -101,6 +102,7 @@ export const VectorExplorer: React.FC = () => {
 
           {/* Filter options bar */}
           <div
+            className="vector-filter-bar"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -114,9 +116,9 @@ export const VectorExplorer: React.FC = () => {
             }}
           >
             {/* Top K selector slider */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <SlidersHorizontal size={13} style={{ color: 'var(--primary)' }} />
-              <span>Top K Chunks:</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+              <SlidersHorizontal size={13} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+              <span style={{ flexShrink: 0 }}>Top K Chunks:</span>
               <input
                 type="range"
                 min="1"
@@ -131,9 +133,9 @@ export const VectorExplorer: React.FC = () => {
             </div>
 
             {/* Document Scope Filter */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <Layers size={13} style={{ color: 'var(--accent-cyan)' }} />
-              <span>Document Filter:</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', flex: '1 1 auto', justifyContent: 'flex-end' }}>
+              <Layers size={13} style={{ color: 'var(--accent-cyan)', flexShrink: 0 }} />
+              <span style={{ flexShrink: 0 }}>Document Filter:</span>
               <select
                 value={selectedDocId || ''}
                 onChange={(e) => setSelectedDocId(e.target.value || null)}
@@ -141,6 +143,9 @@ export const VectorExplorer: React.FC = () => {
                   fontSize: '11.5px',
                   padding: '3px 8px',
                   backgroundColor: 'var(--bg-input)',
+                  maxWidth: '220px',
+                  minWidth: 0,
+                  flex: '1 1 auto',
                 }}
               >
                 <option value="">All Documents ({documents.length})</option>

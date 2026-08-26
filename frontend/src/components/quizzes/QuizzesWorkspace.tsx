@@ -47,6 +47,7 @@ export const QuizzesWorkspace: React.FC = () => {
 
   return (
     <div
+      className="workspace-padding"
       style={{
         padding: '2.5rem 2rem',
         overflowY: 'auto',

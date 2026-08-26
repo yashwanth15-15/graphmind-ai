@@ -51,6 +51,7 @@ export const Header: React.FC = () => {
 
   return (
     <header
+      className="header-container"
       style={{
         padding: '0.85rem 1.5rem',
         borderBottom: '1px solid var(--border-subtle)',
@@ -59,11 +60,11 @@ export const Header: React.FC = () => {
         alignItems: 'center',
         justifyContent: 'space-between',
         flexShrink: 0,
-        gap: '1rem',
+        gap: '0.75rem',
         zIndex: 20,
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0, flex: 1 }}>
         {/* Mobile Hamburger Toggle */}
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -74,6 +75,7 @@ export const Header: React.FC = () => {
             borderRadius: 'var(--radius-sm)',
             backgroundColor: 'var(--bg-card)',
             border: '1px solid var(--border-subtle)',
+            flexShrink: 0,
           }}
           className="mobile-menu-btn"
           aria-label="Toggle navigation menu"
@@ -101,14 +103,14 @@ export const Header: React.FC = () => {
               lineHeight: 1.3,
               marginTop: '1px',
             }}
-            className="truncate"
+            className="header-subtitle truncate"
           >
             {getSubtitle()}
           </p>
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
         {/* Active Scope Pill */}
         <div
           style={{
@@ -116,21 +118,22 @@ export const Header: React.FC = () => {
             alignItems: 'center',
             gap: '6px',
             backgroundColor: 'var(--bg-surface)',
-            padding: '4px 10px',
+            padding: '4px 8px',
             borderRadius: 'var(--radius-full)',
             border: selectedDocId ? '1px solid rgba(99, 102, 241, 0.4)' : '1px solid var(--border-subtle)',
             fontSize: '11.5px',
+            minWidth: 0,
           }}
         >
-          <Layers size={13} style={{ color: selectedDocId ? 'var(--primary)' : 'var(--text-muted)' }} />
-          <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>Scope:</span>
+          <Layers size={13} style={{ color: selectedDocId ? 'var(--primary)' : 'var(--text-muted)', flexShrink: 0 }} />
+          <span style={{ color: 'var(--text-muted)', fontSize: '11px', flexShrink: 0 }}>Scope:</span>
           <span
             style={{
               fontWeight: 600,
               color: selectedDocId ? '#a5b4fc' : 'var(--text-secondary)',
-              maxWidth: '140px',
+              maxWidth: '120px',
             }}
-            className="truncate"
+            className="header-scope-text truncate"
             title={selectedDocName}
           >
             {selectedDocName}
@@ -144,6 +147,7 @@ export const Header: React.FC = () => {
                 fontSize: '12px',
                 padding: '0 2px',
                 lineHeight: 1,
+                flexShrink: 0,
               }}
               title="Clear document scope filter (search all documents)"
             >

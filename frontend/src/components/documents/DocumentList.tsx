@@ -53,7 +53,7 @@ export const DocumentList: React.FC = () => {
   );
 
   return (
-    <div style={{ padding: '1.75rem 2rem', overflowY: 'auto', height: '100%', backgroundColor: 'var(--bg-app)' }}>
+    <div className="workspace-padding" style={{ padding: '1.75rem 2rem', overflowY: 'auto', height: '100%', backgroundColor: 'var(--bg-app)' }}>
       {/* Upload Zone */}
       <UploadDropzone />
 
@@ -77,9 +77,9 @@ export const DocumentList: React.FC = () => {
           </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', flex: '1 1 auto', justifyContent: 'flex-end' }}>
           {/* Search filter input */}
-          <div style={{ position: 'relative', width: '220px' }}>
+          <div style={{ position: 'relative', width: '220px', maxWidth: '100%', minWidth: '160px', flex: '1 1 auto' }}>
             <input
               type="text"
               placeholder="Search library..."
@@ -124,6 +124,7 @@ export const DocumentList: React.FC = () => {
       {/* Grid of Document Cards */}
       {documents.length > 0 && (
         <div
+          className="doc-grid-responsive"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))',

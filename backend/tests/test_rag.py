@@ -3,14 +3,22 @@ from fastapi.testclient import TestClient
 from unittest.mock import patch
 
 from backend.app.main import app
+from backend.app.core.services import cache_service
 
 client = TestClient(app)
+
+@pytest.fixture(autouse=True)
+def clear_cache_before_test():
+    cache_service.clear()
+    yield
+    cache_service.clear()
 
 @pytest.fixture
 def mock_embedding_service():
     with patch("backend.app.routers.rag.rag_service.embedding_service") as mock:
         mock.embed_chunks.return_value = [{"embedding": [0.1, 0.2, 0.3]}]
         yield mock
+
 
 @pytest.fixture
 def mock_retrieval_service():

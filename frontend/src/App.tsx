@@ -15,7 +15,7 @@ const MainContent: React.FC = () => {
   const { activeTab, backendStatus, checkBackendHealth, isSettingsOpen, setIsSettingsOpen } = useApp();
 
   return (
-    <div style={{ display: 'flex', height: '100vh', width: '100vw', overflow: 'hidden', backgroundColor: 'var(--bg-app)' }}>
+    <div style={{ display: 'flex', height: '100vh', width: '100%', maxWidth: '100vw', overflow: 'hidden', backgroundColor: 'var(--bg-app)' }}>
       {/* Navigation Sidebar */}
       <Sidebar />
 

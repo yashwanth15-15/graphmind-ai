@@ -39,7 +39,7 @@ export const Modal: React.FC<ModalProps> = ({
         alignItems: 'center',
         justifyContent: 'center',
         zIndex: 1000,
-        padding: '1rem',
+        padding: '12px',
       }}
       onClick={onClose}
     >
@@ -50,8 +50,8 @@ export const Modal: React.FC<ModalProps> = ({
           borderRadius: 'var(--radius-lg)',
           boxShadow: 'var(--shadow-lg)',
           width: '100%',
-          maxWidth,
-          maxHeight: '90vh',
+          maxWidth: `min(${maxWidth}, calc(100vw - 24px))`,
+          maxHeight: 'calc(100vh - 24px)',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
@@ -64,11 +64,12 @@ export const Modal: React.FC<ModalProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '1.2rem 1.5rem',
+            padding: '1rem 1.25rem',
             borderBottom: '1px solid var(--border-subtle)',
+            flexShrink: 0,
           }}
         >
-          <h3 style={{ fontSize: '1.15rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+          <h3 style={{ fontSize: '1.1rem', fontWeight: 600, color: 'var(--text-primary)' }}>
             {title}
           </h3>
           <button
@@ -83,7 +84,7 @@ export const Modal: React.FC<ModalProps> = ({
             <X size={20} />
           </button>
         </div>
-        <div style={{ padding: '1.5rem', overflowY: 'auto' }}>{children}</div>
+        <div className="modal-dialog-body" style={{ padding: '1.5rem', overflowY: 'auto', flex: 1 }}>{children}</div>
       </div>
     </div>
   );

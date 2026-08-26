@@ -5,12 +5,18 @@ from qdrant_client import QdrantClient
 from qdrant_client.http import models
 
 class QdrantService:
-    def __init__(self, location: str = "http://localhost:6333", collection_name: str = "graphmind_documents", vector_size: int = 384):
+    def __init__(
+        self,
+        location: str = "http://localhost:6333",
+        collection_name: str = "graphmind_documents",
+        vector_size: int = 384,
+        api_key: Optional[str] = None
+    ):
         # We allow :memory: location for testing
         if location == ":memory:":
             self.client = QdrantClient(location)
         else:
-            self.client = QdrantClient(url=location, timeout=2.0)
+            self.client = QdrantClient(url=location, api_key=api_key, timeout=2.0)
             
         self.collection_name = collection_name
         self.vector_size = vector_size
@@ -158,6 +164,47 @@ class QdrantService:
         except Exception as e:
             print(f"Error deleting document {doc_id}: {e}")
             return 0
+
+    def get_document_chunks(self, doc_id: str, limit: int = 20) -> List[Dict[str, Any]]:
+        """
+        Retrieves all indexed chunks for a specific document ordered by chunk_index.
+        """
+        try:
+            doc_filter = models.Filter(
+                should=[
+                    models.FieldCondition(key="doc_id", match=models.MatchValue(value=doc_id)),
+                    models.FieldCondition(key="source", match=models.MatchValue(value=doc_id)),
+                ]
+            )
+            points, _ = self.client.scroll(
+                collection_name=self.collection_name,
+                scroll_filter=doc_filter,
+                limit=limit,
+                with_payload=True,
+                with_vectors=False
+            )
+            if not points:
+                return []
+
+            chunks = []
+            for p in points:
+                pl = p.payload or {}
+                chunks.append({
+                    "score": 1.0,
+                    "text": pl.get("text", ""),
+                    "source": pl.get("source", "unknown"),
+                    "document_type": pl.get("document_type", "unknown"),
+                    "page_number": pl.get("page_number", 1),
+                    "chunk_index": pl.get("chunk_index", 0),
+                    "doc_id": pl.get("doc_id", doc_id),
+                    "chunk_id": pl.get("chunk_id", str(p.id)),
+                    "metadata": pl.get("metadata", {})
+                })
+            chunks.sort(key=lambda x: x.get("chunk_index", 0))
+            return chunks
+        except Exception as e:
+            print(f"Error retrieving chunks for document {doc_id}: {e}")
+            return []
 
     def get_document_metadata(self, doc_id: str) -> Optional[Dict[str, Any]]:
         """

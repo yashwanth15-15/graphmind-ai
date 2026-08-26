@@ -20,3 +20,23 @@ class RetrievalService:
             filter_conditions=filter_conditions
         )
 
+    def get_document_chunks(
+        self,
+        doc_id: str,
+        limit: int = 20
+    ) -> List[Dict[str, Any]]:
+        """
+        Retrieves all indexed chunks for a specific document ordered by chunk_index.
+        """
+        if hasattr(self.qdrant_service, "get_document_chunks"):
+            return self.qdrant_service.get_document_chunks(doc_id=doc_id, limit=limit)
+        return []
+
+    def list_indexed_documents(self) -> List[Dict[str, Any]]:
+        """
+        Lists all uniquely indexed documents.
+        """
+        if hasattr(self.qdrant_service, "list_indexed_documents"):
+            return self.qdrant_service.list_indexed_documents()
+        return []
+

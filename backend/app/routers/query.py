@@ -15,6 +15,7 @@ from backend.app.core.services import (
 )
 from backend.app.routing.router import QueryRouter
 from backend.app.routing.models import RouteType, RouteDecision
+from backend.app.routing.arithmetic import evaluate_arithmetic, format_arithmetic_result
 from backend.app.routers.rag import RAGSource
 from backend.app.observability.models import RequestMetrics
 from backend.app.observability.metrics import estimate_tokens, trace_context
@@ -27,7 +28,8 @@ router = APIRouter(prefix="/api/v1/query", tags=["Unified Query"])
 query_router = QueryRouter()
 
 def get_cache_key(query: str, top_k: int, doc_id: Optional[str] = None, filter_conditions: Optional[Dict[str, Any]] = None) -> str:
-    return hashlib.md5(f"{query}:{top_k}:{doc_id}:{filter_conditions}".encode()).hexdigest()
+    norm_query = query.strip()
+    return hashlib.md5(f"{norm_query}:{top_k}:{doc_id}:{filter_conditions}".encode()).hexdigest()
 
 class UnifiedQueryRequest(BaseModel):
     query: str = Field(..., min_length=1, description="The user's question.")
@@ -52,7 +54,8 @@ async def unified_query(request: UnifiedQueryRequest, req: Request):
     t_start = time.perf_counter()
     request_id = getattr(req.state, "request_id", "unknown")
     
-    cache_key = get_cache_key(request.query, request.top_k, request.doc_id, request.filter_conditions)
+    effective_doc_id = request.doc_id or (request.filter_conditions or {}).get("doc_id")
+    cache_key = get_cache_key(request.query, request.top_k, effective_doc_id, request.filter_conditions)
     cached_response = cache_service.get(cache_key)
     
     if cached_response:
@@ -76,7 +79,43 @@ async def unified_query(request: UnifiedQueryRequest, req: Request):
         return cached_response
     
     try:
-        decision = query_router.route_query(request.query)
+        # Check deterministic arithmetic first before RAG or LLM generation
+        arithmetic_val = evaluate_arithmetic(request.query)
+        if arithmetic_val is not None:
+            answer = format_arithmetic_result(arithmetic_val)
+            total_latency = (time.perf_counter() - t_start) * 1000
+            decision = RouteDecision(
+                route=RouteType.DIRECT,
+                confidence=1.0,
+                reason="Deterministic arithmetic calculation"
+            )
+            metrics = RequestMetrics(
+                request_id=request_id,
+                route=decision.route.value,
+                model="calculator",
+                retrieved_chunks=0,
+                selected_chunks=0,
+                context_size_chars=0,
+                estimated_input_tokens=estimate_tokens(request.query),
+                estimated_output_tokens=estimate_tokens(answer),
+                total_estimated_tokens=estimate_tokens(request.query) + estimate_tokens(answer),
+                retrieval_latency_ms=0.0,
+                generation_latency_ms=0.0,
+                total_latency_ms=total_latency,
+                cache_hit=False
+            )
+            log_request_metrics(metrics)
+
+            response = UnifiedQueryResponse(
+                query=request.query,
+                answer=answer,
+                route_decision=decision,
+                sources=[]
+            )
+            cache_service.set(cache_key, response, doc_id=effective_doc_id)
+            return response
+
+        decision = query_router.route_query(request.query, doc_id=effective_doc_id)
         
         if decision.route == RouteType.DIRECT:
             # Direct generation without retrieval
@@ -116,7 +155,7 @@ async def unified_query(request: UnifiedQueryRequest, req: Request):
                 route_decision=decision,
                 sources=[]
             )
-            cache_service.set(cache_key, response)
+            cache_service.set(cache_key, response, doc_id=effective_doc_id)
             return response
         else:
             # Document retrieval (RAG)
@@ -124,8 +163,8 @@ async def unified_query(request: UnifiedQueryRequest, req: Request):
             filters = {}
             if request.filter_conditions:
                 filters.update(request.filter_conditions)
-            if request.doc_id:
-                filters["doc_id"] = request.doc_id
+            if effective_doc_id:
+                filters["doc_id"] = effective_doc_id
 
             answer, sources = await asyncio.to_thread(
                 rag_service.query,
@@ -163,7 +202,7 @@ async def unified_query(request: UnifiedQueryRequest, req: Request):
                 route_decision=decision,
                 sources=[RAGSource(**s) for s in sources]
             )
-            cache_service.set(cache_key, response, doc_id=request.doc_id)
+            cache_service.set(cache_key, response, doc_id=effective_doc_id)
             return response
 
             

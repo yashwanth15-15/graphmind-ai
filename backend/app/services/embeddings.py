@@ -10,6 +10,8 @@ class LocalEmbeddingService:
         self.model = SentenceTransformer(self.model_name)
         self.embedding_dimension = self.model.get_embedding_dimension()
 
+
+
     def embed_chunks(self, chunks: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """
         Takes a list of chunks (each containing 'text', 'source', 'document_type', etc.)

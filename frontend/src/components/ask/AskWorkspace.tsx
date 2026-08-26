@@ -19,6 +19,17 @@ export const AskWorkspace: React.FC = () => {
 
   const [evidencePanelOpen, setEvidencePanelOpen] = useState(true);
 
+  // Close evidence panel on Escape key
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && evidencePanelOpen) {
+        setEvidencePanelOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [evidencePanelOpen]);
+
   return (
     <div
       style={{
@@ -32,6 +43,7 @@ export const AskWorkspace: React.FC = () => {
     >
       {/* Ask Sub-Header: Scope Selector Bar */}
       <div
+        className="ask-sub-header"
         style={{
           padding: '0.6rem 1.5rem',
           borderBottom: '1px solid var(--border-subtle)',
@@ -45,8 +57,8 @@ export const AskWorkspace: React.FC = () => {
           zIndex: 10,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', flex: '1 1 auto', minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
             <Layers size={14} style={{ color: selectedDocId ? 'var(--primary)' : 'var(--text-muted)' }} />
             <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
               Query Scope:
@@ -65,6 +77,8 @@ export const AskWorkspace: React.FC = () => {
               borderRadius: 'var(--radius-md)',
               border: selectedDocId ? '1px solid var(--primary)' : '1px solid var(--border-subtle)',
               maxWidth: '260px',
+              minWidth: 0,
+              flex: '1 1 auto',
             }}
           >
             <option value="">Global (All Documents)</option>
@@ -76,7 +90,7 @@ export const AskWorkspace: React.FC = () => {
           </select>
 
           {selectedDocId && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
               <Badge variant="primary" size="sm">
                 Locked: {selectedDocName}
               </Badge>
@@ -97,7 +111,7 @@ export const AskWorkspace: React.FC = () => {
           )}
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '11.5px', color: 'var(--text-muted)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', fontSize: '11.5px', color: 'var(--text-muted)', flexShrink: 0 }}>
           <span>{documents.length} document{documents.length === 1 ? '' : 's'} available</span>
           {documents.length === 0 && (
             <Button
@@ -133,7 +147,7 @@ export const AskWorkspace: React.FC = () => {
       </div>
 
       {/* Main Dual Pane Content Area (Chat + Grounding Evidence) */}
-      <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+      <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden', position: 'relative' }}>
         {/* Left Column: Chat Conversation */}
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, height: '100%', overflow: 'hidden' }}>
           <ChatContainer />
@@ -141,48 +155,65 @@ export const AskWorkspace: React.FC = () => {
 
         {/* Right Column: First-Class Grounding Evidence Panel */}
         {evidencePanelOpen && (
-          <aside
-            style={{
-              width: '360px',
-              borderLeft: '1px solid var(--border-subtle)',
-              backgroundColor: 'var(--bg-sidebar)',
-              display: 'flex',
-              flexDirection: 'column',
-              height: '100%',
-              overflow: 'hidden',
-              flexShrink: 0,
-              animation: 'slideInRight 0.2s ease',
-            }}
-          >
-            {/* Panel Header */}
+          <>
             <div
+              className="ask-evidence-backdrop"
+              onClick={() => setEvidencePanelOpen(false)}
+            />
+            <aside
+              className="ask-evidence-panel animate-slide-right"
               style={{
-                padding: '0.85rem 1.15rem',
-                borderBottom: '1px solid var(--border-subtle)',
+                backgroundColor: 'var(--bg-sidebar)',
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                backgroundColor: 'rgba(0, 0, 0, 0.18)',
-                flexShrink: 0,
+                flexDirection: 'column',
+                height: '100%',
+                overflow: 'hidden',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Database size={15} style={{ color: 'var(--accent-cyan)' }} />
-                <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
-                  Grounding Evidence
-                </span>
-              </div>
+              {/* Panel Header */}
+              <div
+                style={{
+                  padding: '0.85rem 1.15rem',
+                  borderBottom: '1px solid var(--border-subtle)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  backgroundColor: 'rgba(0, 0, 0, 0.18)',
+                  flexShrink: 0,
+                  gap: '0.5rem',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                  <Database size={15} style={{ color: 'var(--accent-cyan)', flexShrink: 0 }} />
+                  <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+                    Grounding Evidence
+                  </span>
+                </div>
 
-              {activeSources.length > 0 ? (
-                <Badge variant="cyan" size="sm">
-                  {activeSources.length} Source{activeSources.length === 1 ? '' : 's'}
-                </Badge>
-              ) : (
-                <Badge variant="neutral" size="sm">
-                  Direct Response
-                </Badge>
-              )}
-            </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                  {activeSources.length > 0 ? (
+                    <Badge variant="cyan" size="sm">
+                      {activeSources.length} Source{activeSources.length === 1 ? '' : 's'}
+                    </Badge>
+                  ) : (
+                    <Badge variant="neutral" size="sm">
+                      Direct Response
+                    </Badge>
+                  )}
+                  <button
+                    onClick={() => setEvidencePanelOpen(false)}
+                    style={{
+                      color: 'var(--text-muted)',
+                      padding: '3px',
+                      borderRadius: 'var(--radius-sm)',
+                    }}
+                    title="Close evidence panel"
+                    aria-label="Close evidence panel"
+                  >
+                    <PanelRightClose size={15} />
+                  </button>
+                </div>
+              </div>
 
             {/* Panel Content Body */}
             <div style={{ flex: 1, overflowY: 'auto', padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
@@ -272,9 +303,10 @@ export const AskWorkspace: React.FC = () => {
               </button>
             </div>
           </aside>
-        )}
-      </div>
+        </>
+      )}
     </div>
+  </div>
   );
 };
 

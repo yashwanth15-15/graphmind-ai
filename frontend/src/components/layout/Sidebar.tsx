@@ -42,38 +42,36 @@ export const Sidebar: React.FC = () => {
     { id: 'tools', label: 'Vector Tools', icon: <Search size={17} /> },
   ];
 
+  // Close sidebar on Escape key
+  React.useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && mobileMenuOpen) {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen, setMobileMenuOpen]);
+
   return (
     <>
       {/* Mobile Backdrop Overlay */}
       {mobileMenuOpen && (
         <div
+          className="mobile-backdrop"
           onClick={() => setMobileMenuOpen(false)}
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.7)',
-            backdropFilter: 'blur(3px)',
-            zIndex: 90,
-          }}
         />
       )}
 
       <aside
+        className={`app-sidebar ${mobileMenuOpen ? 'open' : ''}`}
         style={{
-          width: '268px',
           backgroundColor: 'var(--bg-sidebar)',
           borderRight: '1px solid var(--border-subtle)',
           display: 'flex',
           flexDirection: 'column',
-          flexShrink: 0,
           height: '100%',
           userSelect: 'none',
-          zIndex: 95,
-          transition: 'transform var(--transition-normal)',
-          position: mobileMenuOpen ? 'fixed' : 'relative',
-          top: 0,
-          left: 0,
-          bottom: 0,
         }}
       >
         {/* Brand Header */}

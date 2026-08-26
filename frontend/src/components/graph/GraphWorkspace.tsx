@@ -8,6 +8,7 @@ import {
   RotateCcw,
   MessageSquare,
   Info,
+  X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { getDocumentDetails } from '../../api/client';
@@ -196,6 +197,17 @@ export const GraphWorkspace: React.FC = () => {
       setSelectedNodeId(`doc_${graphFocusDocId}`);
     }
   }, [graphFocusDocId]);
+
+  // Close node inspector on Escape key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && selectedNodeId) {
+        setSelectedNodeId(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedNodeId]);
 
   // Fetch real chunk details for indexed documents
   useEffect(() => {
@@ -645,48 +657,63 @@ export const GraphWorkspace: React.FC = () => {
       </div>
 
       {/* Right Drawer: Selected Node Inspector */}
-      <aside
-        style={{
-          width: '360px',
-          borderLeft: '1px solid var(--border-subtle)',
-          backgroundColor: 'var(--bg-sidebar)',
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100%',
-          overflow: 'hidden',
-          flexShrink: 0,
-        }}
-      >
-        {/* Drawer Header */}
-        <div
-          style={{
-            padding: '0.85rem 1.25rem',
-            borderBottom: '1px solid var(--border-subtle)',
-            backgroundColor: 'rgba(0, 0, 0, 0.18)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexShrink: 0,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Info size={15} style={{ color: 'var(--primary)' }} />
-            <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-              Node Inspector
-            </span>
-          </div>
+      {selectedNode && (
+        <>
+          <div
+            className="graph-inspector-backdrop"
+            onClick={() => setSelectedNodeId(null)}
+          />
+          <aside
+            className="graph-inspector-panel animate-slide-right"
+            style={{
+              backgroundColor: 'var(--bg-sidebar)',
+              display: 'flex',
+              flexDirection: 'column',
+              height: '100%',
+              overflow: 'hidden',
+            }}
+          >
+            {/* Drawer Header */}
+            <div
+              style={{
+                padding: '0.85rem 1.25rem',
+                borderBottom: '1px solid var(--border-subtle)',
+                backgroundColor: 'rgba(0, 0, 0, 0.18)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexShrink: 0,
+                gap: '0.5rem',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                <Info size={15} style={{ color: 'var(--primary)', flexShrink: 0 }} />
+                <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Node Inspector
+                </span>
+              </div>
 
-          {selectedNode && (
-            <Badge variant={selectedNode.type === 'document' ? 'primary' : 'cyan'} size="sm">
-              {selectedNode.type.toUpperCase()}
-            </Badge>
-          )}
-        </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                <Badge variant={selectedNode.type === 'document' ? 'primary' : 'cyan'} size="sm">
+                  {selectedNode.type.toUpperCase()}
+                </Badge>
+                <button
+                  onClick={() => setSelectedNodeId(null)}
+                  style={{
+                    color: 'var(--text-muted)',
+                    padding: '3px',
+                    borderRadius: 'var(--radius-sm)',
+                  }}
+                  title="Close node inspector"
+                  aria-label="Close node inspector"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            </div>
 
-        {/* Drawer Body */}
-        <div style={{ flex: 1, overflowY: 'auto', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {selectedNode ? (
-            <>
+            {/* Drawer Body */}
+            <div style={{ flex: 1, overflowY: 'auto', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
               {/* Primary Label */}
               <div>
                 <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
@@ -801,34 +828,10 @@ export const GraphWorkspace: React.FC = () => {
                   Ask About This {selectedNode.type === 'document' ? 'Document' : 'Chunk'} →
                 </Button>
               </div>
-            </>
-          ) : (
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                height: '100%',
-                textAlign: 'center',
-                color: 'var(--text-muted)',
-                gap: '0.75rem',
-                padding: '2rem 1rem',
-              }}
-            >
-              <Network size={32} style={{ opacity: 0.4 }} />
-              <div>
-                <h4 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
-                  No Node Selected
-                </h4>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
-                  Click on any Document hub or Chunk satellite node in the canvas to inspect its vector metadata and text splits.
-                </p>
-              </div>
             </div>
-          )}
-        </div>
-      </aside>
+          </aside>
+        </>
+      )}
     </div>
   );
 };

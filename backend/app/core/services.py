@@ -14,7 +14,8 @@ from backend.app.rag.service import RAGService
 embedding_service = LocalEmbeddingService(model_name=settings.EMBEDDING_MODEL)
 qdrant_service = QdrantService(
     location=settings.QDRANT_URL,
-    collection_name=settings.QDRANT_COLLECTION
+    collection_name=settings.QDRANT_COLLECTION,
+    api_key=settings.QDRANT_API_KEY
 )
 cache_service = InMemoryCache(max_size=1000)
 
@@ -23,7 +24,8 @@ retrieval_service = RetrievalService(qdrant_service=qdrant_service)
 llm_service = OllamaService(
     model_name=settings.LLM_MODEL,
     temperature=settings.LLM_TEMPERATURE,
-    num_predict=settings.LLM_NUM_PREDICT
+    num_predict=settings.LLM_NUM_PREDICT,
+    host=settings.OLLAMA_URL
 )
 rag_service = RAGService(
     embedding_service=embedding_service,

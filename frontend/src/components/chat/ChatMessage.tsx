@@ -89,6 +89,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
 
   return (
     <div
+      className="chat-msg-container"
       style={{
         display: 'flex',
         gap: '1rem',
@@ -96,6 +97,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
         backgroundColor: isUser ? 'rgba(255, 255, 255, 0.015)' : 'rgba(255, 255, 255, 0.035)',
         borderBottom: '1px solid var(--border-subtle)',
         animation: 'fadeIn 0.2s ease',
+        minWidth: 0,
       }}
     >
       {/* Role Avatar */}
