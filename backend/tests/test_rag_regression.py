@@ -180,21 +180,21 @@ def test_cache_state_isolation():
         ]
 
         # First call: Query A
-        res_a1 = client.post("/api/v1/query", json={"query": "What is topic A?"})
+        res_a1 = client.post("/api/v1/query", json={"query": "What does the document say about topic A?"})
         assert res_a1.status_code == 200
         data_a1 = res_a1.json()
         assert data_a1["answer"] == "Answer for Query A"
         assert data_a1["sources"][0]["doc_id"] == "docA"
 
         # Second call: Query B
-        res_b = client.post("/api/v1/query", json={"query": "What is topic B?"})
+        res_b = client.post("/api/v1/query", json={"query": "What does the document say about topic B?"})
         assert res_b.status_code == 200
         data_b = res_b.json()
         assert data_b["answer"] == "Answer for Query B"
         assert data_b["sources"][0]["doc_id"] == "docB"
 
         # Third call: Query A again (cached)
-        res_a2 = client.post("/api/v1/query", json={"query": "What is topic A?"})
+        res_a2 = client.post("/api/v1/query", json={"query": "What does the document say about topic A?"})
         assert res_a2.status_code == 200
         data_a2 = res_a2.json()
         assert data_a2["answer"] == "Answer for Query A"

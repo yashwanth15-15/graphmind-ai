@@ -125,12 +125,36 @@ def test_direct_arithmetic_variations(classifier, query):
     "hello",
     "tell me a joke",
     "write a python function to add two numbers",
+    "What is Python?",
+    "What is .NET?",
+    "what is .net ?",
+    ".net ?",
+    "What is machine learning?",
+    "microsoft means",
 ])
 def test_direct_general_variations(classifier, query):
     parsed = classifier.classify(query)
     assert parsed.intent == QueryIntent.DIRECT_GENERAL
     assert parsed.requires_retrieval is False
     assert parsed.retrieval_strategy == RetrievalStrategy.NONE
+
+@pytest.mark.parametrize("query", [
+    "What does the document say about Python?",
+    "Is .NET mentioned in the documents?",
+    "Is Python mentioned?",
+    "What Python technologies are mentioned?",
+    "What Python technologies are in these documents?",
+    "What is Yashwanth's CGPA?",
+    "What is Yashwanth's salary?",
+    "what is graph mind",
+    "what is robolift",
+    "what is acme robotics",
+])
+def test_document_grounded_factual_variations(classifier, query):
+    parsed = classifier.classify(query)
+    assert parsed.intent in (QueryIntent.DOCUMENT_FACTUAL, QueryIntent.DOCUMENT_EXTRACTION, QueryIntent.DOCUMENT_EXPLANATION)
+    assert parsed.requires_retrieval is True
+    assert parsed.retrieval_strategy in (RetrievalStrategy.VECTOR_SEARCH, RetrievalStrategy.MULTI_DOC_AGGREGATE)
 
 # ---------------------------------------------------------
 # Scope Authority Tests

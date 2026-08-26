@@ -152,9 +152,13 @@ class RAGService:
             QueryIntent.DOCUMENT_ANALYSIS,
         )
 
-        # 2. Strategy Execution
+        # 2. Strategy Execution (RAGService always retrieves if invoked)
+        strategy = parsed_intent.retrieval_strategy
+        if strategy == RetrievalStrategy.NONE:
+            strategy = RetrievalStrategy.VECTOR_SEARCH
+
         valid_results = self.strategy_executor.execute(
-            strategy=parsed_intent.retrieval_strategy,
+            strategy=strategy,
             query=question,
             top_k=top_k,
             doc_id=doc_id,

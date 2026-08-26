@@ -37,21 +37,28 @@ class RetrievalStrategyExecutor:
 
         # 1. Single Document Sequential Chunks
         if strategy == RetrievalStrategy.SINGLE_DOC_CHUNKS and doc_id:
-            chunks = retrieval_svc.get_document_chunks(doc_id=doc_id, limit=top_k * 4)
-            if chunks:
-                return chunks
+            try:
+                chunks = retrieval_svc.get_document_chunks(doc_id=doc_id, limit=top_k * 4)
+                if isinstance(chunks, list) and len(chunks) > 0:
+                    return chunks
+            except Exception:
+                pass
 
         # 2. Multi-Document Aggregation
         if strategy == RetrievalStrategy.MULTI_DOC_AGGREGATE:
-            docs = retrieval_svc.list_indexed_documents()
-            if docs:
-                chunks_per_doc = max(1, (top_k * 2) // len(docs))
-                all_chunks = []
-                for d in docs:
-                    d_chunks = retrieval_svc.get_document_chunks(doc_id=d["doc_id"], limit=chunks_per_doc)
-                    all_chunks.extend(d_chunks)
-                if all_chunks:
-                    return all_chunks
+            try:
+                docs = retrieval_svc.list_indexed_documents()
+                if isinstance(docs, list) and len(docs) > 0:
+                    chunks_per_doc = max(1, (top_k * 2) // len(docs))
+                    all_chunks = []
+                    for d in docs:
+                        d_chunks = retrieval_svc.get_document_chunks(doc_id=d["doc_id"], limit=chunks_per_doc)
+                        if isinstance(d_chunks, list):
+                            all_chunks.extend(d_chunks)
+                    if all_chunks:
+                        return all_chunks
+            except Exception:
+                pass
 
         # 3. Vector Search (default / fallback)
         filters = dict(filter_conditions or {})

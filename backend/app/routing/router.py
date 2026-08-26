@@ -23,11 +23,11 @@ class QueryRouter:
                 parsed_intent=parsed,
             )
 
-        if parsed.intent == QueryIntent.DIRECT_GENERAL:
+        if parsed.intent == QueryIntent.DIRECT_GENERAL or not parsed.requires_retrieval:
             return RouteDecision(
                 route=RouteType.DIRECT,
-                confidence=0.8,
-                reason="Query contains explicit direct or general-knowledge keywords",
+                confidence=parsed.confidence,
+                reason="Query is general knowledge or conversational (Direct AI)",
                 intent=parsed.intent,
                 retrieval_strategy=parsed.retrieval_strategy,
                 parsed_intent=parsed,
