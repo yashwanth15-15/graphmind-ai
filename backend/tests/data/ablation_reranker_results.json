@@ -1,0 +1,44 @@
+{
+  "HYBRID": {
+    "single_recall_1": 93.1,
+    "single_recall_3": 100.0,
+    "single_recall_5": 100.0,
+    "single_prec_5": 40.7,
+    "single_mrr": 0.966,
+    "pairwise_recall_5": 85.9,
+    "multidoc_coverage_5": 82.7,
+    "citation_correctness": 93.8,
+    "citation_completeness": 98.4,
+    "groundedness": 87.5,
+    "avg_retrieval_latency_ms": 47.5,
+    "avg_total_latency_ms": 2590.5
+  },
+  "HYBRID_RERANKER": {
+    "single_recall_1": 96.6,
+    "single_recall_3": 100.0,
+    "single_recall_5": 100.0,
+    "single_prec_5": 42.8,
+    "single_mrr": 0.983,
+    "pairwise_recall_5": 87.5,
+    "multidoc_coverage_5": 78.8,
+    "citation_correctness": 100.0,
+    "citation_completeness": 100.0,
+    "groundedness": 87.5,
+    "avg_retrieval_latency_ms": 407.2,
+    "avg_total_latency_ms": 2785.7
+  },
+  "HYBRID_RERANKER_COMPRESSION": {
+    "single_recall_1": 96.6,
+    "single_recall_3": 100.0,
+    "single_recall_5": 100.0,
+    "single_prec_5": 42.8,
+    "single_mrr": 0.983,
+    "pairwise_recall_5": 87.5,
+    "multidoc_coverage_5": 78.8,
+    "citation_correctness": 100.0,
+    "citation_completeness": 100.0,
+    "groundedness": 81.2,
+    "avg_retrieval_latency_ms": 188.3,
+    "avg_total_latency_ms": 2652.6
+  }
+}

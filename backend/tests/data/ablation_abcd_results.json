@@ -1,0 +1,62 @@
+[
+  {
+    "name": "A. Hybrid Baseline",
+    "recall_1": 93.1,
+    "recall_3": 100.0,
+    "recall_5": 100.0,
+    "pairwise_recall_5": 89.1,
+    "multi_doc_coverage_5": 82.7,
+    "mrr": 0.966,
+    "precision_5": 40.7,
+    "groundedness": 93.8,
+    "citation_correctness": 93.8,
+    "citation_completeness": 98.4,
+    "avg_retrieval_latency_ms": 13.6,
+    "avg_total_latency_ms": 2002.6
+  },
+  {
+    "name": "B. Hybrid + Reranker",
+    "recall_1": 96.6,
+    "recall_3": 100.0,
+    "recall_5": 100.0,
+    "pairwise_recall_5": 93.8,
+    "multi_doc_coverage_5": 84.6,
+    "mrr": 0.983,
+    "precision_5": 42.8,
+    "groundedness": 81.2,
+    "citation_correctness": 100.0,
+    "citation_completeness": 100.0,
+    "avg_retrieval_latency_ms": 661.9,
+    "avg_total_latency_ms": 2297.0
+  },
+  {
+    "name": "C. Hybrid + Reranker + Compression",
+    "recall_1": 96.6,
+    "recall_3": 100.0,
+    "recall_5": 100.0,
+    "pairwise_recall_5": 93.8,
+    "multi_doc_coverage_5": 84.6,
+    "mrr": 0.983,
+    "precision_5": 42.8,
+    "groundedness": 81.2,
+    "citation_correctness": 100.0,
+    "citation_completeness": 100.0,
+    "avg_retrieval_latency_ms": 70.6,
+    "avg_total_latency_ms": 2328.8
+  },
+  {
+    "name": "D. Hybrid + Reranker + Improved Doc-Aware (Comp OFF)",
+    "recall_1": 96.6,
+    "recall_3": 100.0,
+    "recall_5": 100.0,
+    "pairwise_recall_5": 93.8,
+    "multi_doc_coverage_5": 84.6,
+    "mrr": 0.983,
+    "precision_5": 42.8,
+    "groundedness": 81.2,
+    "citation_correctness": 100.0,
+    "citation_completeness": 100.0,
+    "avg_retrieval_latency_ms": 73.4,
+    "avg_total_latency_ms": 2334.4
+  }
+]

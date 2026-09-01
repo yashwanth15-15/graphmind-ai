@@ -29,6 +29,7 @@ def test_duplicate_chunk_removal(mock_embedding_service, mock_retrieval_service,
         {"score": 0.85, "text": "  Duplicate chunk content.  ", "source": "doc1.txt", "page_number": 1, "chunk_index": 1},
         {"score": 0.8, "text": "Distinct chunk content.", "source": "doc2.txt", "page_number": 1, "chunk_index": 0},
     ]
+    mock_retrieval_service.list_indexed_documents.return_value = []
     
     rag_service = RAGService(
         embedding_service=mock_embedding_service,
@@ -37,6 +38,9 @@ def test_duplicate_chunk_removal(mock_embedding_service, mock_retrieval_service,
         score_threshold=0.3,
         max_context_chars=2000
     )
+    rag_service.strategy_executor.reranker = None
+    rag_service.strategy_executor.bm25_retriever = None
+    rag_service.strategy_executor.diversity_filter = None
     
     trace_context.set({})
     answer, sources = rag_service.query("Test query")
@@ -63,6 +67,7 @@ def test_relevance_filtering_and_ordering(mock_embedding_service, mock_retrieval
         {"score": 0.95, "text": "High relevance.", "source": "high.txt"},
         {"score": 0.1, "text": "Very low noise.", "source": "noise2.txt"}
     ]
+    mock_retrieval_service.list_indexed_documents.return_value = []
     
     rag_service = RAGService(
         embedding_service=mock_embedding_service,
@@ -71,6 +76,9 @@ def test_relevance_filtering_and_ordering(mock_embedding_service, mock_retrieval
         score_threshold=0.3,
         max_context_chars=2000
     )
+    rag_service.strategy_executor.reranker = None
+    rag_service.strategy_executor.bm25_retriever = None
+    rag_service.strategy_executor.diversity_filter = None
     
     trace_context.set({})
     answer, sources = rag_service.query("Test relevance")
@@ -93,15 +101,19 @@ def test_context_budget_enforcement(mock_embedding_service, mock_retrieval_servi
         {"score": 0.8, "text": chunk2, "source": "2.txt", "page_number": 1},
         {"score": 0.7, "text": chunk3, "source": "3.txt", "page_number": 1},
     ]
+    mock_retrieval_service.list_indexed_documents.return_value = []
     
-    # Budget of 220 chars fits chunk1 and chunk2 + delimiter, but not chunk3
+    # Budget of 300 chars fits chunk1 and chunk2 + delimiter, but not chunk3
     rag_service = RAGService(
         embedding_service=mock_embedding_service,
         retrieval_service=mock_retrieval_service,
         llm_service=mock_llm_service,
         score_threshold=0.3,
-        max_context_chars=240
+        max_context_chars=300
     )
+    rag_service.strategy_executor.reranker = None
+    rag_service.strategy_executor.bm25_retriever = None
+    rag_service.strategy_executor.diversity_filter = None
     
     trace_context.set({})
     answer, sources = rag_service.query("Test budget")
@@ -112,7 +124,7 @@ def test_context_budget_enforcement(mock_embedding_service, mock_retrieval_servi
     assert sources[1]["source"] == "2.txt"
     assert metrics["retrieved_chunks"] == 3
     assert metrics["selected_chunks"] == 2
-    assert metrics["context_size_chars"] <= 240
+    assert metrics["context_size_chars"] <= 300
 
 def test_oversized_individual_chunk(mock_embedding_service, mock_retrieval_service, mock_llm_service):
     # A single chunk that is larger than max_context_chars

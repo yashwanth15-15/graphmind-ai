@@ -10,6 +10,64 @@ from backend.app.routing.models import (
 from backend.app.routing.arithmetic import is_arithmetic
 
 # ---------------------------------------------------------------------------
+# Negative / Existence / Contradiction Question Patterns
+# ---------------------------------------------------------------------------
+# Matches questions that assert a specific claim and ask whether it is true,
+# supported, or contradicted.  Detection runs BEFORE the generic document-cue
+# catch-all so these questions get a dedicated intent and system prompt.
+NEGATIVE_QUESTION_PATTERNS = [
+    # Yes/no existence: "Does X have Y?", "Did X use Y?"
+    r"\bdoes\b.{3,60}\?",
+    r"\bdid\b.{3,60}\?",
+    # Presence check: "Is X mentioned?", "Is Y in the documents?"
+    r"\bis\s+\w[\w\s]{2,50}\s+mentioned\b",
+    r"\bare\s+\w[\w\s]{2,50}\s+mentioned\b",
+    r"\bis\s+\w[\w\s]{2,50}\s+in\s+(the|these|this)\s+(document|file|report|pdf|documents)\b",
+    # Evidence request: "Is there evidence that …", "Is there any mention of …"
+    r"\bis\s+there\s+(any\s+)?(evidence|mention|proof|reference|record)\b",
+    r"\bare\s+there\s+(any\s+)?(evidence|mentions|references|records)\b",
+    # Document-says check: "Does the document say …?"
+    r"\bdoes\s+(the|this|that)\s+(document|report|pdf|file|text)\s+say\b",
+    r"\bdoes\s+(the|this|that)\s+(document|report|pdf|file|text)\s+(mention|state|claim|show|contain)\b",
+    # Truth/existence assertion: "Is it true that …?", "Is RoboLift's battery 20 hours?"
+    r"\bis\s+it\s+true\s+that\b",
+    r"\bwas\b.{3,60}\?",
+    r"\bwere\b.{3,60}\?",
+    # Explicit evidence-request phrasing: "What evidence says X?"
+    r"\bwhat\s+evidence\b",
+    r"\bwhat\s+(proof|mention|reference)\b",
+    # General polar question "Is [the/a] X Y?" checking a specific claim value
+    # e.g. "Is the battery life 20 hours?", "Is RoboLift's battery 20 hours?"
+    r"\bis\s+(the|a|an|its)\s+\w[\w\s']{1,40}\s+\d[\d\.,\-]*\s*\w*\?",
+    # Direct attribute check with possessive: "Is RoboLift's battery life 10 hours?"
+    r"\bis\s+\w[\w]*'s\s+\w[\w\s]{1,40}\s+\d[\d\.,\-]*\s*\w*\?",
+]
+NEGATIVE_QUESTION_REGEX = re.compile("|".join(NEGATIVE_QUESTION_PATTERNS), re.IGNORECASE)
+
+# Removal prefixes/suffixes for negative-question query normalisation.
+# These are stripped so the retrieval query focuses on the subject/property.
+_NQ_LEADING = re.compile(
+    r"^(does|did|is|are|was|were)\s+(it\s+true\s+that\s+|there\s+(any\s+)?(evidence|mention|proof|reference)\s+(that\s+|of\s+)?|the\s+\w+\s+(say|mention|state|show|contain)\s+that\s+)?",
+    re.IGNORECASE,
+)
+_NQ_TRAILING = re.compile(r"[?]+$")
+
+
+def _normalize_negative_query(query: str) -> str:
+    """
+    Converts a yes/no existence question into a positive retrieval form.
+    Example:
+      "Does RoboLift have a 20-hour battery?" -> "RoboLift battery life hours"
+      "Is there evidence that Acme was founded in 2020?" -> "Acme founded year"
+    The original_query is kept intact for the LLM prompt; only the retrieval
+    embedding benefits from this normalization.
+    """
+    q = _NQ_LEADING.sub("", query.strip())
+    q = _NQ_TRAILING.sub("", q).strip()
+    # Capitalise first character to keep entity casing
+    return q[:1].upper() + q[1:] if q else query
+
+# ---------------------------------------------------------------------------
 # Compiled Semantic Patterns for Intent Detection
 # ---------------------------------------------------------------------------
 
@@ -26,17 +84,19 @@ CONVERSATIONAL_COMMAND_REGEX = re.compile("|".join(CONVERSATIONAL_COMMAND_PATTER
 
 # Multi-Document Synthesis / Cross-Document Connection patterns
 SYNTHESIS_PATTERNS = [
-    r"\bwhat\s+(information\s+)?(connect|relate|link)(s|ed|ing)?\b",
+    r"\bwhat\s+(information\s+)?connect(s|ed|ing)?\b",
+    r"\bwhat\s+(information\s+)?links\b",
     r"\bwhat\s+is\s+the\s+relationship\b",
     r"\brelationship(s)?\b",
     r"\b(shared\s+information|information\s+is\s+shared)\b",
     r"\bshare(d|s)?\s+(across|between|among)\b",
     r"\bcommon\s+(themes?|elements?|aspects?|points?|topics?)\b",
-    r"\bhow\s+(do|are|does).{0,30}(relat(e|ed|ing)|connect(ed|ing)?|link(ed|ing)?)\b",
+    r"\bhow\s+(do|are|does|is).{0,30}(relat(e|ed|ing)|connect(ed|ing)?|link(ed|ing)?)\b",
     r"\bexplain\s+(all\s+of\s+them|all\s+documents|every\s+document)\b",
     r"\bsummarize\s+all\s+(four\s+)?documents\b",
     r"\bsummarise\s+all\s+(four\s+)?documents\b",
-    r"\bconnect(s|ed|ing)?\s+the\s+(documents|reports)\b",
+    r"\bconnect(s|ed|ing)?\s+(?:the\s+|all\s+|these\s+)?(?:documents|reports|files)?\b",
+    r"\b(connection|connections|relationship|relationships)\s+(between|across|among|of)\b",
 ]
 SYNTHESIS_REGEX = re.compile("|".join(SYNTHESIS_PATTERNS), re.IGNORECASE)
 
@@ -53,9 +113,9 @@ COMPARISON_REGEX = re.compile("|".join(COMPARISON_PATTERNS), re.IGNORECASE)
 
 # Extraction patterns
 EXTRACTION_PATTERNS = [
-    r"\b(list|show|extract|identify|enumerate|name)\s+(the\s+|all\s+)?((programming\s+)?languages|technologies|tools|skills|entities|names|dates|numbers|features|subjects|programs)\b",
-    r"\bwhat\s+(technologies|tools|programming\s+languages|languages|subjects|features)\s+(are\s+mentioned|do\s+students|are\s+used|are\s+in\s+(these|the)\s+documents?)\b",
-    r"\bwhich\s+((programming\s+)?languages|technologies|tools|skills|subjects|features)\s+(are\s+mentioned|are\s+used|are\s+in\s+(these|the)\s+documents?)\b",
+    r"\b(list|show|extract|identify|enumerate|name)\s+(the\s+|all\s+)?((programming\s+)?languages|technologies|tools|skills|entities|names|dates|numbers|features|subjects|programs|organizations|companies|institutions)\b",
+    r"\bwhat\s+(technologies|tools|programming\s+languages|languages|subjects|features|organizations|companies|institutions)\s+(are\s+mentioned|do\s+students|are\s+used|are\s+in\s+(these|the)\s+documents?)\b",
+    r"\bwhich\s+((programming\s+)?languages|technologies|tools|skills|subjects|features|organizations|companies|institutions)\s+(are\s+mentioned|are\s+used|are\s+in\s+(these|the)\s+documents?)\b",
 ]
 EXTRACTION_REGEX = re.compile("|".join(EXTRACTION_PATTERNS), re.IGNORECASE)
 
@@ -122,7 +182,7 @@ POSSESSIVE_REGEX = re.compile(r"\b[A-Za-z0-9_]+('s|s')\b", re.IGNORECASE)
 
 # General Knowledge / Definitional Patterns (Direct AI)
 GENERAL_KNOWLEDGE_PATTERNS = [
-    r"^(what\s+is|what\s+are|what's|define|explain|describe|who\s+is|who\s+was|meaning\s+of|definition\s+of)\s+([a-zA-Z0-9_\-\.\+\#\s]+)\??$",
+    r"^(what\s+is|what\s+are|what's|define|explain|describe|who\s+is|who\s+was|meaning\s+of|definition\s+of)\s+([a-zA-Z0-9_\-\.\+\#\s]{1,32})\??$",
     r"^([a-zA-Z0-9_\-\.\+\#]{1,20})\s*\?+$",
     r"^([a-zA-Z0-9_\-\.\+\#\s]{1,30})\s+(means|definition|meaning)\??$",
     r"\bcapital\s+of\b",
@@ -229,11 +289,13 @@ class IntentClassifier:
             )
 
         if EXTRACTION_REGEX.search(query_clean):
+            is_cross_doc = any(phrase in query_clean.lower() for phrase in ("across", "all documents", "the documents", "in the documents", "across all", "between"))
+            strat = RetrievalStrategy.MULTI_DOC_AGGREGATE if (is_cross_doc and not doc_id) else RetrievalStrategy.VECTOR_SEARCH
             return ParsedQueryIntent(
                 intent=QueryIntent.DOCUMENT_EXTRACTION,
                 scope=scope,
                 requires_retrieval=True,
-                retrieval_strategy=RetrievalStrategy.VECTOR_SEARCH,
+                retrieval_strategy=strat,
                 confidence=0.85,
                 normalized_query=query_clean,
                 original_query=query_clean,
@@ -273,7 +335,25 @@ class IntentClassifier:
             )
 
         # -------------------------------------------------------------------
-        # Layer 4: Explicit Document Cues, Possessives & Custom Indexed Entities
+        # Layer 4a: Negative / Existence / Contradiction Questions
+        # Detected BEFORE generic document cues so they get a dedicated intent
+        # and a positive retrieval query while the original question is preserved
+        # for the LLM prompt.
+        # -------------------------------------------------------------------
+        if NEGATIVE_QUESTION_REGEX.search(query_clean):
+            normalized = _normalize_negative_query(query_clean)
+            return ParsedQueryIntent(
+                intent=QueryIntent.NEGATIVE_QUESTION,
+                scope=scope,
+                requires_retrieval=True,
+                retrieval_strategy=RetrievalStrategy.VECTOR_SEARCH,
+                confidence=0.92,
+                normalized_query=normalized,
+                original_query=query_clean,
+            )
+
+        # -------------------------------------------------------------------
+        # Layer 4b: Explicit Document Cues, Possessives & Custom Indexed Entities
         # -------------------------------------------------------------------
         if DOCUMENT_CUE_REGEX.search(query_clean):
             return ParsedQueryIntent(

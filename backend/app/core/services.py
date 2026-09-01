@@ -18,6 +18,8 @@ qdrant_service = QdrantService(
     api_key=settings.QDRANT_API_KEY
 )
 cache_service = InMemoryCache(max_size=1000)
+from backend.app.services.memory import SessionMemoryManager
+memory_manager = SessionMemoryManager()
 
 # Retrieval, LLM, and RAG Pipeline Singletons
 retrieval_service = RetrievalService(qdrant_service=qdrant_service)

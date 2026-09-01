@@ -60,7 +60,7 @@ def test_cache_isolation_between_doc_ids():
     cache.invalidate_doc("doc1")
     assert cache.get("query_doc1") is None
     assert cache.get("query_doc2") == {"ans": "2"}
-    assert cache.get("query_global") == {"ans": "global"}
+    assert cache.get("query_global") is None
 
 def test_cache_eviction_cleans_doc_keys():
     cache = InMemoryCache(max_size=2)

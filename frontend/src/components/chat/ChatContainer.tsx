@@ -7,6 +7,10 @@ import { ChatMessage } from './ChatMessage';
 import { ChatInput } from './ChatInput';
 import { Button } from '../common/Button';
 
+const generateSessionId = () => {
+  return 'session_' + Math.random().toString(36).substring(2, 11) + '_' + Date.now();
+};
+
 export const ChatContainer: React.FC = () => {
   const {
     selectedDocId,
@@ -19,6 +23,7 @@ export const ChatContainer: React.FC = () => {
 
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
   const [loading, setLoading] = useState(false);
+  const [sessionId, setSessionId] = useState<string>(() => generateSessionId());
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const scrollToBottom = () => {
@@ -42,7 +47,7 @@ export const ChatContainer: React.FC = () => {
     setLoading(true);
 
     try {
-      const response = await sendUnifiedQuery(queryText, 5, selectedDocId || undefined);
+      const response = await sendUnifiedQuery(queryText, 5, selectedDocId || undefined, sessionId);
       const assistantMsg: ChatMessageType = {
         id: `assistant_${Date.now()}`,
         role: 'assistant',
@@ -75,6 +80,7 @@ export const ChatContainer: React.FC = () => {
     setMessages([]);
     setActiveSources([]);
     setActiveCitationIndex(null);
+    setSessionId(generateSessionId());
   };
 
   const samplePrompts = [

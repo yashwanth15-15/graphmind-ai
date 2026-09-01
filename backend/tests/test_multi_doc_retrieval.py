@@ -85,30 +85,113 @@ def test_rag_service_with_document_filter():
         }
     ]
     
+    mock_retrieval.list_indexed_documents.return_value = []  # BM25 corpus empty → dense-only
+    mock_retrieval.get_document_chunks.return_value = []
+
     mock_llm = MagicMock(spec=LLMService)
     mock_llm.generate.return_value = "Answer from target doc."
-    
+
     rag = RAGService(
         embedding_service=mock_embeddings,
         retrieval_service=mock_retrieval,
         llm_service=mock_llm,
         score_threshold=0.3
     )
-    
+
     answer, sources = rag.query(
         question="What is in the scoped document?",
         top_k=3,
         filter_conditions={"doc_id": "target_doc_id"}
     )
-    
+
     assert answer == "Answer from target doc."
     assert len(sources) == 1
     assert sources[0]["doc_id"] == "target_doc_id"
     assert sources[0]["chunk_id"] == "chunk_target_01"
     assert sources[0]["source"] == "filtered_doc.txt"
     assert sources[0]["page_number"] == 2
-    mock_retrieval.search.assert_called_once_with(
-        query_vector=[0.1, 0.2, 0.3, 0.4],
-        top_k=3,
-        filter_conditions={"doc_id": "target_doc_id"}
+    # Assert dense search was called with the correct vector and doc_id filter.
+    # top_k is an implementation detail (candidate pool size) — assert it was called once.
+    mock_retrieval.search.assert_called_once()
+    call_kwargs = mock_retrieval.search.call_args
+    assert call_kwargs.kwargs.get("query_vector") == [0.1, 0.2, 0.3, 0.4] or \
+           (call_kwargs.args and call_kwargs.args[0] == [0.1, 0.2, 0.3, 0.4])
+    assert call_kwargs.kwargs.get("filter_conditions") == {"doc_id": "target_doc_id"} or \
+           (len(call_kwargs.args) > 2 and call_kwargs.args[2] == {"doc_id": "target_doc_id"})
+
+
+def test_multi_doc_3_plus_documents_synthesis_query():
+    """
+    Tests 3+ document synthesis query with Acme Robotics, RoboLift, navigation technologies,
+    battery life, and carrying capacity across multiple sources.
+    """
+    mock_embeddings = MagicMock()
+    mock_embeddings.embed_chunks.return_value = [{"embedding": [0.2] * 4}]
+
+    mock_retrieval = MagicMock()
+    mock_retrieval.search.return_value = [
+        {"score": 0.95, "text": "Acme Robotics develops RoboLift for warehouse automation.", "source": "company.txt", "doc_id": "d1", "page_number": 1},
+        {"score": 0.92, "text": "RoboLift uses LiDAR and SLAM navigation technologies with 500kg carrying capacity.", "source": "specs.txt", "doc_id": "d2", "page_number": 1},
+        {"score": 0.89, "text": "RoboLift features an 8-hour swappable battery life for 24/7 operations.", "source": "battery.txt", "doc_id": "d3", "page_number": 1},
+    ]
+    mock_retrieval.list_indexed_documents.return_value = []
+
+    mock_llm = MagicMock(spec=LLMService)
+    mock_llm.generate.return_value = (
+        "Acme Robotics manufactures the RoboLift, an autonomous warehouse vehicle featuring LiDAR and SLAM "
+        "navigation, 500kg carrying capacity, and 8 hours of battery life."
     )
+
+    rag = RAGService(
+        embedding_service=mock_embeddings,
+        retrieval_service=mock_retrieval,
+        llm_service=mock_llm,
+        score_threshold=0.3
+    )
+
+    question = "Based only on the uploaded documents, explain the relationship between Acme Robotics, RoboLift, its customers, navigation technologies, battery life, and carrying capacity."
+    answer, sources = rag.query(question=question, top_k=5)
+
+    assert len(sources) == 3
+    sources_set = {s["source"] for s in sources}
+    assert "company.txt" in sources_set
+    assert "specs.txt" in sources_set
+    assert "battery.txt" in sources_set
+    assert "RoboLift" in answer
+    assert "LiDAR" in answer
+
+
+def test_comprehensive_document_summarization_query():
+    """
+    Tests long/complex multi-document summarization identifying organizations, products,
+    technologies, numerical facts, and major differences across documents.
+    """
+    mock_embeddings = MagicMock()
+    mock_embeddings.embed_chunks.return_value = [{"embedding": [0.1] * 4}]
+
+    mock_retrieval = MagicMock()
+    mock_retrieval.search.return_value = [
+        {"score": 0.94, "text": "Acme Robotics operates in robotics with 150 employees.", "source": "acme.txt", "doc_id": "d1", "page_number": 1},
+        {"score": 0.91, "text": "Apex Systems specializes in enterprise cloud data pipelines.", "source": "apex.txt", "doc_id": "d2", "page_number": 1},
+    ]
+    mock_retrieval.list_indexed_documents.return_value = []
+
+    mock_llm = MagicMock(spec=LLMService)
+    mock_llm.generate.return_value = (
+        "Document 1 describes Acme Robotics (150 employees in robotics), while Document 2 covers Apex Systems "
+        "(enterprise cloud data pipelines). The major difference is robotics hardware vs cloud data infrastructure."
+    )
+
+    rag = RAGService(
+        embedding_service=mock_embeddings,
+        retrieval_service=mock_retrieval,
+        llm_service=mock_llm,
+        score_threshold=0.3
+    )
+
+    question = "Summarize all documents and identify organizations, products, technologies, numerical facts, and major differences."
+    answer, sources = rag.query(question=question, top_k=5)
+
+    assert len(sources) == 2
+    assert "Acme Robotics" in answer
+    assert "Apex Systems" in answer

@@ -39,6 +39,7 @@ class QueryRouter:
             QueryIntent.DOCUMENT_COMPARISON,
             QueryIntent.DOCUMENT_EXTRACTION,
             QueryIntent.MULTI_DOCUMENT_SYNTHESIS,
+            QueryIntent.MULTI_HOP_DEPENDENCY,
         ):
             return RouteDecision(
                 route=RouteType.DOCUMENT,

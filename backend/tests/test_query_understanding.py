@@ -152,7 +152,15 @@ def test_direct_general_variations(classifier, query):
 ])
 def test_document_grounded_factual_variations(classifier, query):
     parsed = classifier.classify(query)
-    assert parsed.intent in (QueryIntent.DOCUMENT_FACTUAL, QueryIntent.DOCUMENT_EXTRACTION, QueryIntent.DOCUMENT_EXPLANATION)
+    # Both DOCUMENT_FACTUAL and NEGATIVE_QUESTION are valid for grounded-retrieval
+    # queries — existence/mention queries ("Is X mentioned?") are now correctly
+    # detected as NEGATIVE_QUESTION while still requiring document retrieval.
+    assert parsed.intent in (
+        QueryIntent.DOCUMENT_FACTUAL,
+        QueryIntent.DOCUMENT_EXTRACTION,
+        QueryIntent.DOCUMENT_EXPLANATION,
+        QueryIntent.NEGATIVE_QUESTION,
+    )
     assert parsed.requires_retrieval is True
     assert parsed.retrieval_strategy in (RetrievalStrategy.VECTOR_SEARCH, RetrievalStrategy.MULTI_DOC_AGGREGATE)
 

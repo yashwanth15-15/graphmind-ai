@@ -41,6 +41,14 @@ def clean_arithmetic_query(query: str) -> Optional[str]:
     if not cleaned:
         return None
 
+    # Normalize verbal power phrasing e.g. "10 power 2", "10 raised to the power of 5"
+    cleaned = re.sub(
+        r"(?<=\d)\s*(?:raised\s+to\s+the\s+power\s+of|to\s+the\s+power\s+of|raised\s+to\s+the\s+power|to\s+the\s+power|power\s+of|power)\s*(?=\d)",
+        " ** ",
+        cleaned,
+        flags=re.IGNORECASE
+    )
+
     # Check if character set strictly contains only numbers and math symbols
     if not _ALLOWED_CHARS_REGEX.match(cleaned):
         return None

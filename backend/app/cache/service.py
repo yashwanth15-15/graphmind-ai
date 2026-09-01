@@ -31,19 +31,34 @@ class InMemoryCache:
                     if not keys:
                         del self._doc_keys[doc]
             self._cache[key] = value
-            if doc_id:
-                self._doc_keys.setdefault(doc_id, set()).add(key)
+            # Store global queries under "__global__" key, and scoped queries under their doc_id
+            effective_doc = doc_id if doc_id else "__global__"
+            self._doc_keys.setdefault(effective_doc, set()).add(key)
 
     def invalidate_doc(self, doc_id: str) -> int:
-        """Invalidate all cached responses associated with a specific document ID."""
+        """Invalidate all cached responses associated with a specific document ID, as well as global queries."""
         with self._lock:
-            keys_to_remove = self._doc_keys.pop(doc_id, set())
             removed = 0
+
+            # 1. Invalidate keys associated with the changed doc_id
+            keys_to_remove = self._doc_keys.pop(doc_id, set())
             for k in keys_to_remove:
                 if k in self._cache:
                     del self._cache[k]
                     removed += 1
+
+            # 2. Invalidate all global/unscoped queries as the global corpus changed
+            global_keys = self._doc_keys.pop("__global__", set())
+            for k in global_keys:
+                if k in self._cache:
+                    del self._cache[k]
+                    removed += 1
+
             return removed
+
+    def invalidate_document(self, doc_id: str) -> int:
+        """Alias for invalidate_doc."""
+        return self.invalidate_doc(doc_id)
 
     def clear(self):
         with self._lock:

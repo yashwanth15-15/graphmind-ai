@@ -130,7 +130,8 @@ export async function searchVectors(
 export async function sendUnifiedQuery(
   query: string,
   topK: number = 5,
-  docId?: string
+  docId?: string,
+  sessionId?: string
 ): Promise<UnifiedQueryResponse> {
   return request<UnifiedQueryResponse>('/api/v1/query', {
     method: 'POST',
@@ -141,6 +142,7 @@ export async function sendUnifiedQuery(
       query,
       top_k: topK,
       ...(docId ? { doc_id: docId } : {}),
+      ...(sessionId ? { session_id: sessionId } : {}),
     }),
   });
 }
