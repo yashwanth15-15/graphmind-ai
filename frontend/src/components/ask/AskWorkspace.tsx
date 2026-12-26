@@ -18,7 +18,7 @@ export const AskWorkspace: React.FC = () => {
     setActiveTab,
   } = useApp();
 
-  const [evidencePanelOpen, setEvidencePanelOpen] = useState(true);
+  const [evidencePanelOpen, setEvidencePanelOpen] = useState(() => window.matchMedia('(min-width: 1100px)').matches);
 
   // Close evidence panel on Escape key
   React.useEffect(() => {

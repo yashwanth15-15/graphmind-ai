@@ -17,6 +17,7 @@ for(const [question,expected] of [
   ['Why does binary search take O(log n) comparisons?','halves']
 ]) test(question,()=>{
   const {answer,sources}=query(question);
+  assert.equal(sources.length,1);
   assert.ok(sources[0].text.includes(expected));
   for(const [i,s] of sources.entries()){
     const doc=call('/api/v1/documents/'+s.doc_id).data;

@@ -59,7 +59,7 @@ export default function handler(req,res) {
   if (doc_id && !documents.some(d=>d.doc_id===doc_id)) return fail(404,'Unknown document');
   const results = search(query,doc_id,Number.isInteger(top_k)?Math.max(1,Math.min(top_k,10)):5);
   if (path === '/api/v1/search') return res.json({query,results});
-  const sources = results.slice(0,2).filter(r=>r.score>=results[0].score*0.75);
+  const sources = results.slice(0,1);
   const answer = sources.length ? sources.map((s,i)=>s.text+' ['+(i+1)+']').join('\n\n')
     : 'No matching passage in this selection. Try a question about hybrid search, page faults or binary search, or select all documents.';
   return res.json({query,answer,sources,route_decision:{route:'DOCUMENT',confidence:1,reason:'Fixed document-only route. Excerpts are ranked using BM25.'}});
