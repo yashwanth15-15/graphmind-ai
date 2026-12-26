@@ -8,8 +8,8 @@ import type {
   UnifiedQueryResponse
 } from '../types/api';
 
-const RAW_BASE_URL = import.meta.env.VITE_API_BASE_URL || import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000';
-const BASE_URL = RAW_BASE_URL.replace(/\/+$/, '');
+import { apiBase, publicDemo } from './mode';
+const BASE_URL = apiBase.replace(/\/+$/, '');
 
 export class ApiError extends Error {
   status: number;
@@ -24,7 +24,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
-  const url = `${BASE_URL}${endpoint}`;
+  const url = publicDemo ? '/api/demo?path=' + encodeURIComponent(endpoint) : BASE_URL + endpoint;
   try {
     const response = await fetch(url, {
       ...options,

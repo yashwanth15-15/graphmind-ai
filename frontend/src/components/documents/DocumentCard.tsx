@@ -1,3 +1,4 @@
+import { publicDemo } from '../../api/mode';
 import React from 'react';
 import { FileText, Trash2, Eye, MessageSquare, Network } from 'lucide-react';
 import type { DocumentSummary } from '../../types/api';
@@ -89,7 +90,7 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({ document, onInspect,
             </div>
           </div>
 
-          <button
+          {!publicDemo && <button
             onClick={() => onDelete(document.doc_id)}
             style={{
               color: 'var(--text-muted)',
@@ -102,7 +103,7 @@ export const DocumentCard: React.FC<DocumentCardProps> = ({ document, onInspect,
             onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
           >
             <Trash2 size={15} />
-          </button>
+          </button>}
         </div>
 
         {/* Filename & ID */}

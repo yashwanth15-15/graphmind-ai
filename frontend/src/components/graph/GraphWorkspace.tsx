@@ -454,7 +454,7 @@ export const GraphWorkspace: React.FC = () => {
           }}
         >
           {loadingDetails && Object.keys(docDetailsMap).length === 0 ? (
-            <LoadingState message="Constructing structural Knowledge Graph from Qdrant vector points..." />
+            <LoadingState message="Constructing structural Knowledge Graph from document chunks..." />
           ) : documents.length === 0 ? (
             <div
               style={{
@@ -717,7 +717,7 @@ export const GraphWorkspace: React.FC = () => {
               {/* Primary Label */}
               <div>
                 <span style={{ fontSize: '10.5px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                  {selectedNode.type === 'document' ? 'Document Entity' : 'Chunk Vector Point'}
+                  {selectedNode.type === 'document' ? 'Document Entity' : 'Document chunk'}
                 </span>
                 <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px', wordBreak: 'break-word' }}>
                   {selectedNode.label}
@@ -782,7 +782,7 @@ export const GraphWorkspace: React.FC = () => {
 
                 {selectedNode.chunkId && (
                   <div style={{ gridColumn: 'span 2' }}>
-                    <span style={{ color: 'var(--text-muted)', display: 'block' }}>Qdrant Point ID</span>
+                    <span style={{ color: 'var(--text-muted)', display: 'block' }}>Chunk ID</span>
                     <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--text-secondary)', fontSize: '10px' }}>
                       {selectedNode.chunkId}
                     </span>

@@ -1,3 +1,4 @@
+import { publicDemo } from '../../api/mode';
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { deleteDocument } from '../../api/client';
@@ -55,7 +56,7 @@ export const DocumentList: React.FC = () => {
   return (
     <div className="workspace-padding" style={{ padding: '1.75rem 2rem', overflowY: 'auto', height: '100%', backgroundColor: 'var(--bg-app)' }}>
       {/* Upload Zone */}
-      <UploadDropzone />
+      {publicDemo ? <p>Read-only sample library. Uploads are available in the local application.</p> : <UploadDropzone />}
 
       {/* Header with Search & Count */}
       <div
@@ -73,7 +74,7 @@ export const DocumentList: React.FC = () => {
             Indexed Knowledge Documents
           </h3>
           <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-            {documents.length} document{documents.length === 1 ? '' : 's'} indexed in Qdrant collection
+            {documents.length} document{documents.length === 1 ? '' : 's'} in the library
           </p>
         </div>
 
@@ -110,7 +111,7 @@ export const DocumentList: React.FC = () => {
       {documentsError && <ErrorBanner message={documentsError} onRetry={refreshDocuments} />}
 
       {loadingDocuments && documents.length === 0 && (
-        <LoadingState message="Loading indexed documents from Qdrant vector storage..." />
+        <LoadingState message="Loading documents..." />
       )}
 
       {!loadingDocuments && documents.length === 0 && (

@@ -1,3 +1,4 @@
+import { publicDemo } from '../../api/mode';
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { Layers, RefreshCw, Menu, X } from 'lucide-react';
@@ -33,6 +34,7 @@ export const Header: React.FC = () => {
   };
 
   const getSubtitle = () => {
+    if (publicDemo) return 'Public demo · Sample documents · Cited excerpts, no AI generation';
     switch (activeTab) {
       case 'ask':
         return 'Synthesize grounded answers with verified citations and automated query routing';
@@ -163,7 +165,7 @@ export const Header: React.FC = () => {
           onClick={refreshDocuments}
           loading={loadingDocuments}
           icon={<RefreshCw size={13} />}
-          title="Refresh indexed document inventory from Qdrant"
+          title="Refresh document inventory"
         >
           Sync
         </Button>

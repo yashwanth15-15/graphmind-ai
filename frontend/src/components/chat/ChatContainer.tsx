@@ -1,3 +1,4 @@
+import { publicDemo } from '../../api/mode';
 import React, { useState, useRef, useEffect } from 'react';
 import { Sparkles, Trash2, AlertCircle, FileText, ArrowRight } from 'lucide-react';
 import type { ChatMessage as ChatMessageType } from '../../types/api';
@@ -83,7 +84,12 @@ export const ChatContainer: React.FC = () => {
     setSessionId(generateSessionId());
   };
 
-  const samplePrompts = [
+  const samplePrompts = publicDemo ? [
+    'How does hybrid search work?',
+    'Why does a major page fault slow a program down?',
+    'What is reciprocal rank fusion?',
+    'Why does binary search take O(log n) comparisons?',
+  ] : [
     'Summarize the uploaded documents',
     'Find the key technical decisions',
     'Compare information across documents',
@@ -152,8 +158,7 @@ export const ChatContainer: React.FC = () => {
               GraphMind Intelligence
             </h3>
             <p style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: '2rem' }}>
-              Ask anything across your knowledge base. Queries are automatically routed between direct AI synthesis
-              and Qdrant vector retrieval for grounded evidence.
+              {publicDemo ? 'Search three sample documents. Answers quote matching passages with citations. This demo uses BM25 keyword search, without a language model. Please avoid personal information.' : 'Ask anything across your knowledge base. Queries are automatically routed between direct AI synthesis and Qdrant vector retrieval for grounded evidence.'}
             </p>
 
             {/* Ingestion notice if library is empty */}
@@ -267,7 +272,7 @@ export const ChatContainer: React.FC = () => {
               <Sparkles size={16} className="animate-spin" />
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-              <span>Searching Qdrant vectors and synthesizing grounded answer with local Ollama...</span>
+              <span>{publicDemo ? 'Finding matching passages…' : 'Searching Qdrant vectors and synthesizing grounded answer with local Ollama...'}</span>
             </div>
           </div>
         )}

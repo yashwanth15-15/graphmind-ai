@@ -1,3 +1,4 @@
+import { publicDemo, apiBase } from './api/mode';
 import React from 'react';
 import { AppProvider, useApp } from './context/AppContext';
 import { Sidebar } from './components/layout/Sidebar';
@@ -41,9 +42,9 @@ const MainContent: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <AlertCircle size={15} />
               <span>
-                GraphMind backend disconnected — Ensure FastAPI server is running on{' '}
+                {publicDemo ? 'Public search unavailable. Retry shortly.' : 'GraphMind backend disconnected. Check your API at ' }
                 <code style={{ backgroundColor: 'rgba(0,0,0,0.25)', padding: '1px 6px', borderRadius: '3px', fontFamily: 'var(--font-mono)' }}>
-                  http://127.0.0.1:8000
+                  {publicDemo ? '' : apiBase}
                 </code>
               </span>
             </div>

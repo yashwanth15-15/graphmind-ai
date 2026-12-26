@@ -1,3 +1,4 @@
+import { publicDemo } from '../../api/mode';
 import React from 'react';
 import {
   MessageSquare,
@@ -129,7 +130,7 @@ export const Sidebar: React.FC = () => {
           <div style={{ padding: '0 0.5rem 0.4rem', fontSize: '10.5px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
             Workspace
           </div>
-          {navItems.map((item) => {
+          {navItems.filter(item => !publicDemo || !['tools','quizzes'].includes(item.id)).map((item) => {
             const isActive = activeTab === item.id;
             return (
               <button

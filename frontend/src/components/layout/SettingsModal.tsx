@@ -1,3 +1,4 @@
+import { publicDemo } from '../../api/mode';
 import React from 'react';
 import { Modal } from '../common/Modal';
 import { Badge } from '../common/Badge';
@@ -20,6 +21,14 @@ export interface SettingsModalProps {
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const { backendStatus, checkBackendHealth, documents, refreshDocuments, loadingDocuments } = useApp();
+
+  if (publicDemo) return (
+    <Modal isOpen={isOpen} onClose={onClose} title="Public demo">
+      <p>Hosted BM25 search · {backendStatus} · {documents.length} sample documents</p>
+      <p>For uploads, vector search and generation, run the full application locally.</p>
+      <a href="https://github.com/yashwanth15-15/graphmind-ai">View setup instructions</a>
+    </Modal>
+  );
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="System Configuration & Diagnostics" maxWidth="620px">

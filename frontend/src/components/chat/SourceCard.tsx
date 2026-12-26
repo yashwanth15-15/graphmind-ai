@@ -162,7 +162,7 @@ export const SourceCard: React.FC<SourceCardProps> = ({ source, index, isHighlig
             )}
             {source.chunk_id && (
               <div style={{ gridColumn: 'span 2' }}>
-                <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Vector Point ID:</span>{' '}
+                <span style={{ fontWeight: 600, color: 'var(--text-secondary)' }}>Chunk ID:</span>{' '}
                 <span style={{ fontFamily: 'var(--font-mono)', color: '#94a3b8' }}>{source.chunk_id}</span>
               </div>
             )}

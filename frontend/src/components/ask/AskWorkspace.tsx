@@ -1,3 +1,4 @@
+import { publicDemo } from '../../api/mode';
 import React, { useState } from 'react';
 import { Layers, Database, Zap, FileText, ChevronRight, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -220,7 +221,7 @@ export const AskWorkspace: React.FC = () => {
               {activeSources.length > 0 ? (
                 <>
                   <div style={{ fontSize: '11px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2px' }}>
-                    <span>Verified Qdrant Vector Matches</span>
+                    <span>{publicDemo ? 'Matching passages' : 'Verified Qdrant Vector Matches'}</span>
                     <span>Click [n] in answer to focus</span>
                   </div>
                   {activeSources.map((source, idx) => (
@@ -262,11 +263,10 @@ export const AskWorkspace: React.FC = () => {
                   </div>
                   <div>
                     <h4 style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: '0.25rem' }}>
-                      Direct Answer — No Document Evidence
+                      No document evidence
                     </h4>
                     <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                      When a research question requires vector retrieval, verified grounding chunks and relevance scores
-                      will appear here in real time.
+                      Matching sources will appear here when available.
                     </p>
                   </div>
                 </div>

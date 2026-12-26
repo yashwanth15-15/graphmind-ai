@@ -1,3 +1,4 @@
+import { publicDemo } from '../../api/mode';
 import React from 'react';
 import { Zap, BookOpen } from 'lucide-react';
 import type { RouteDecision } from '../../types/api';
@@ -9,6 +10,7 @@ export interface RouteBadgeProps {
 
 export const RouteBadge: React.FC<RouteBadgeProps> = ({ decision }) => {
   if (!decision) return null;
+  if (publicDemo) return <small>Sample library · BM25 search</small>;
 
   const isDocument = decision.route === 'DOCUMENT';
   const confidencePercent = Math.round((decision.confidence ?? 1) * 100);
